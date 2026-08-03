@@ -1,0 +1,102 @@
+# ── Python 
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+wheels/
+
+# ── Virtual environments ─────
+venv/
+.venv/
+env/
+ENV/
+.env
+
+# ── Environment variables ────
+.env
+.env.local
+.env.*.local
+*.env
+
+# ── Data and caches (large or regenerated automatically)
+data/
+cache/
+tmp/
+temp/
+*.log
+*.out
+*.err
+*.sqlite
+*.db
+*.parquet
+*.pkl
+*.pickle
+*.joblib
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.zip
+*.tar
+*.gz
+*.7z
+
+# ── Outputs (generated files)
+outputs/
+results/
+reports/
+*.png
+*.pdf
+*.csv
+*.html
+
+# ── Jupyter 
+.ipynb_checkpoints/
+*.ipynb
+
+# ── IDEs ──
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Test & coverage ──────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ── Frontend / Node.js ────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.next/
+out/
+.build/
+coverage/
+
+# ── Streamlit ────────────────
+.streamlit/secrets.toml
+
+# ── Backup files ────────────
+*.bak
+*.orig
+
