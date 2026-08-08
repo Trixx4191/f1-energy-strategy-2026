@@ -1,11 +1,12 @@
 from src.config import VEHICLE
 from src.optimizer.dp_solver import solve_optimal_deployment
 from src.optimizer.monte_carlo import run_monte_carlo
-from src.track.segments import spa_like_track
+from src.track.segments import load_real_track
+from src.config import DEFAULT_REAL_TRACK_PATH
 
 
 def test_monte_carlo_produces_distribution_around_nominal():
-    track = spa_like_track()
+    track = load_real_track(DEFAULT_REAL_TRACK_PATH)
     dp_result = solve_optimal_deployment(track, initial_soc_mj=VEHICLE.battery_capacity_mj)
     summary = run_monte_carlo(track, dp_result.policy, initial_soc_mj=VEHICLE.battery_capacity_mj,
                                n_simulations=200)

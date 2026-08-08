@@ -59,13 +59,23 @@ through in an interview.
 
 ## Known simplifications (v1)
 
-- **Synthetic track, not real 2026 telemetry.** FastF1's public data doesn't
-  expose battery SoC or active-aero mode channels (proprietary team data),
-  and 2026-season telemetry support in FastF1 is still preliminary. v1 uses
-  a hand-specified Spa-like segment layout. Roadmap: once more of the 2026
-  season is archived, calibrate corner radii and straight lengths against
-  real circuit geometry (speed/GPS traces are public) even without direct
-  SoC/aero-mode ground truth.
+- **Real track, modelled energy layer.** Track geometry (straight lengths,
+  corner positions, real apex speeds) comes from real 2026 telemetry (see
+  "Data pipeline" in the README). Battery SoC and active-aero mode do not
+  — those aren't in any public F1 data source, full stop, so the
+  deployment/aero *decisions* remain a physics-grounded model on top of
+  real geometry, not a reproduction of what a real car did.
+- **Single-parameter drag calibration.** Vehicle drag coefficients are
+  scaled by one multiplier (x1.68) so a baseline policy's lap time matches
+  the real VER Q11 lap within ~0.1s. This is a blunt calibration against
+  one lap, not a proper multi-parameter fit against a full session or
+  multiple circuits — a real next step, not a claim this generalizes to
+  every track out of the box.
+- **Extraction coarsens closely-spaced corners.** The corner-apex detector
+  (local minima in the speed trace) can merge tightly-spaced corners —
+  Suzuka's esses (Turns 3-7) show up as one effective corner rather than
+  five — into fewer effective corners than the real circuit has. Documented
+  in the extracted track asset's own `extraction_method` field.
 - **Discretized action space.** Deploy power is quantized to 5 levels (0,
   25, 50, 75, 100% of max); a continuous solver (e.g. Pontryagin/quadratic
   programming) would find a marginally better optimum at the cost of much

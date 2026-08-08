@@ -34,7 +34,7 @@ from src.simulator.lap_sim import SegmentAction, LapResult, simulate_lap
 
 
 DEPLOY_FRACTIONS = [0.0, 0.25, 0.5, 0.75, 1.0]
-MAX_SPEED_MS = 100.0   # ~360 km/h, comfortably above realistic top speed
+MAX_SPEED_MS = 115.0   # ~414 km/h, comfortably above real 2026 top speeds (Suzuka ~328 km/h observed)
 BASELINE_DEPLOY_FRACTION = 0.35  # feasible given battery_capacity_mj < per-lap deploy cap
 
 
@@ -66,11 +66,13 @@ def _baseline_policy(track: list[Segment]) -> list[SegmentAction]:
     return policy
 
 
-def _straight_candidates(seg: Segment, entry_speed: float, cfg: VehicleConfig, sim: SimConfig):
+def _straight_candidates(seg: Segment, entry_speed: float, cfg: VehicleConfig, sim: SimConfig,
+                          available_energy_mj: float):
     for frac in DEPLOY_FRACTIONS:
         deploy_kw = frac * cfg.mgu_k_power_kw
         for mode in (AeroMode.X_MODE, AeroMode.Z_MODE):
-            t, v, energy_mj = eval_straight(seg, entry_speed, deploy_kw, mode, cfg, sim)
+            t, v, energy_mj = eval_straight(seg, entry_speed, deploy_kw, mode, cfg, sim,
+                                             available_energy_mj=available_energy_mj)
             action = SegmentAction(requested_aero_mode=mode, deploy_kw=deploy_kw, is_harvesting=False)
             yield action, t, v, energy_mj
 
@@ -138,7 +140,8 @@ def solve_optimal_deployment(
 
                 current_soc = bucket_to_soc(soc_b)
                 entry_speed = bucket_to_speed(speed_b)
-                candidates = list(_straight_candidates(seg, entry_speed, cfg, sim)
+                headroom_mj = max(0.0, current_soc - soc_lo)
+                candidates = list(_straight_candidates(seg, entry_speed, cfg, sim, headroom_mj)
                                    if seg.seg_type == SegmentType.STRAIGHT
                                    else _corner_candidates(seg, entry_speed, cfg))
 

@@ -32,8 +32,16 @@ class VehicleConfig:
     soc_max_fraction: float = 1.0
 
     # --- Aerodynamics: X-Mode (low drag) vs Z-Mode (high downforce) ---
-    drag_coeff_x_mode: float = 0.75   # low drag, low downforce
-    drag_coeff_z_mode: float = 1.05   # high drag, high downforce
+    # CALIBRATED: these values are scaled (x1.68 vs. an uncalibrated first
+    # guess) so that a simple fixed-fraction deployment policy on the real
+    # Suzuka track (data/tracks/suzuka_2026_q_ver_lap11.json) produces a lap
+    # time within ~0.1s of VER's real 90.262s qualifying lap. This is a
+    # blunt, single-parameter calibration (drag only) against one real lap,
+    # not a proper multi-parameter fit -- documented as such in
+    # docs/model_notes.md. It's what makes the model's absolute lap times
+    # defensible against real data rather than just plausible-looking.
+    drag_coeff_x_mode: float = 1.260   # 0.75 * 1.68
+    drag_coeff_z_mode: float = 1.764   # 1.05 * 1.68
     downforce_coeff_x_mode: float = 1.6
     downforce_coeff_z_mode: float = 3.2
     frontal_area_m2: float = 1.5
@@ -54,3 +62,7 @@ class SimConfig:
 
 VEHICLE = VehicleConfig()
 SIM = SimConfig()
+
+# Real-telemetry-derived track asset (see data/tracks/ and
+# scripts/extract_track_from_telemetry.py). Path is relative to repo root.
+DEFAULT_REAL_TRACK_PATH = "data/tracks/suzuka_2026_q_ver_lap11.json"

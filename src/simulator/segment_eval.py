@@ -17,24 +17,43 @@ from src.track.segments import Segment
 
 def eval_straight(seg: Segment, entry_speed: float, deploy_kw: float,
                    requested_mode: AeroMode, cfg: VehicleConfig = VEHICLE,
-                   sim: SimConfig = SIM) -> tuple[float, float, float]:
-    """Returns (time_s, exit_speed_ms, energy_deployed_mj)."""
+                   sim: SimConfig = SIM, available_energy_mj: float | None = None) -> tuple[float, float, float]:
+    """Returns (time_s, exit_speed_ms, energy_deployed_mj).
+
+    If available_energy_mj is given, deploy power is capped in real time so
+    the segment can never draw more electrical energy than the battery
+    actually has available -- once the budget is exhausted, deploy power
+    drops to zero for the remainder of the segment (ICE power continues).
+    Without this, a segment's physics would silently assume full requested
+    power regardless of stored energy, which is not physical and (as found
+    during testing on a real track) can make an under-powered baseline
+    policy look artificially fast by "spending" energy it doesn't have.
+    """
     effective_mode = resolve_effective_aero_mode(requested_mode, is_harvesting=False)
     v = entry_speed
     distance_covered = 0.0
     t = 0.0
     energy_j = 0.0
-    deploy_w = max(0.0, deploy_kw) * 1000.0
+    deploy_w_requested = max(0.0, deploy_kw) * 1000.0
+    remaining_budget_j = available_energy_mj * 1e6 if available_energy_mj is not None else float("inf")
 
     while distance_covered < seg.length_m and t < 120.0:
-        drive_f = tractive_power_available_w(cfg.mgu_k_power_kw, cfg.ice_power_kw, deploy_kw) / max(v, 1.0)
+        deploy_w = deploy_w_requested if remaining_budget_j > 0 else 0.0
+        step_energy_j = deploy_w * sim.dt_seconds
+        if step_energy_j > remaining_budget_j:
+            deploy_w = remaining_budget_j / sim.dt_seconds if sim.dt_seconds > 0 else 0.0
+            step_energy_j = remaining_budget_j
+
+        drive_f = tractive_power_available_w(cfg.mgu_k_power_kw, cfg.ice_power_kw,
+                                              deploy_w / 1000.0) / max(v, 1.0)
         drag_f = drag_force_n(v, effective_mode, cfg)
         roll_f = rolling_resistance_n(cfg)
         a = (drive_f - drag_f - roll_f) / cfg.mass_kg
         v = max(v + a * sim.dt_seconds, 1.0)
         distance_covered += v * sim.dt_seconds
         t += sim.dt_seconds
-        energy_j += deploy_w * sim.dt_seconds
+        energy_j += step_energy_j
+        remaining_budget_j = max(0.0, remaining_budget_j - step_energy_j)
 
     return t, v, energy_j / 1e6
 

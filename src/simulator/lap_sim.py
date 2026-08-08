@@ -62,8 +62,10 @@ def simulate_lap(
         result.effective_aero_modes.append(effective_mode)
 
         if seg.seg_type == SegmentType.STRAIGHT:
+            headroom_mj = battery.soc_mj - cfg.soc_min_fraction * cfg.battery_capacity_mj
             t, v, energy_mj = eval_straight(seg, entry_speed, action.deploy_kw,
-                                             action.requested_aero_mode, cfg, sim)
+                                             action.requested_aero_mode, cfg, sim,
+                                             available_energy_mj=max(0.0, headroom_mj))
             result.segment_times_s.append(t)
             entry_speed = v
             battery = apply_energy_delta(battery, delta_mj=energy_mj, cfg=cfg)

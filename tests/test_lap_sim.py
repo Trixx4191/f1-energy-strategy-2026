@@ -2,7 +2,8 @@ from src.config import VEHICLE
 from src.energy.battery import BatteryState
 from src.energy.physics import AeroMode
 from src.simulator.lap_sim import SegmentAction, simulate_lap
-from src.track.segments import spa_like_track
+from src.track.segments import load_real_track
+from src.config import DEFAULT_REAL_TRACK_PATH
 
 
 def _full_deploy_policy(track):
@@ -29,7 +30,7 @@ def _no_deploy_policy(track):
 
 
 def test_lap_completes_with_positive_time():
-    track = spa_like_track()
+    track = load_real_track(DEFAULT_REAL_TRACK_PATH)
     policy = _full_deploy_policy(track)
     battery = BatteryState(soc_mj=VEHICLE.battery_capacity_mj, capacity_mj=VEHICLE.battery_capacity_mj)
     result = simulate_lap(track, policy, battery)
@@ -45,7 +46,7 @@ def test_deploying_more_energy_is_never_slower():
     solver's job is exactly to manage that realistic constraint; see
     test_dp_solver.py)."""
     import dataclasses
-    track = spa_like_track()
+    track = load_real_track(DEFAULT_REAL_TRACK_PATH)
     roomy_cfg = dataclasses.replace(VEHICLE, battery_capacity_mj=100.0)
     battery_full = BatteryState(soc_mj=roomy_cfg.battery_capacity_mj, capacity_mj=roomy_cfg.battery_capacity_mj)
 
@@ -55,10 +56,15 @@ def test_deploying_more_energy_is_never_slower():
     assert full.lap_time_s < none.lap_time_s
 
 
-def test_battery_never_exceeds_capacity_with_full_deploy():
-    track = spa_like_track()
+def test_baseline_matches_real_lap_time_within_calibration_tolerance():
+    """The whole 'real data' claim of this repo rests on this: does the
+    calibrated model's baseline lap time land close to the real, observed
+    VER Q11 lap (90.262s) on the real Suzuka track? Within 0.5s (~0.5%) is
+    the bar -- tighter than that would be overfitting a single-parameter
+    (drag-only) calibration to one lap."""
+    track = load_real_track(DEFAULT_REAL_TRACK_PATH)
     battery = BatteryState(soc_mj=VEHICLE.battery_capacity_mj, capacity_mj=VEHICLE.battery_capacity_mj)
-    result = simulate_lap(track, _full_deploy_policy(track), battery)
-    assert all(soc <= VEHICLE.battery_capacity_mj + 1e-6 for soc in result.soc_trace_mj)
-    assert all(soc >= VEHICLE.soc_min_fraction * VEHICLE.battery_capacity_mj - 1e-6
-               for soc in result.soc_trace_mj)
+    from src.optimizer.dp_solver import _baseline_policy
+    result = simulate_lap(track, _baseline_policy(track), battery)
+    REAL_LAP_TIME_S = 90.262
+    assert abs(result.lap_time_s - REAL_LAP_TIME_S) < 0.5

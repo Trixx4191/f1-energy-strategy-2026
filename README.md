@@ -34,17 +34,21 @@ end-to-end with a tested, documented codebase.
 
 - Models 2026-spec longitudinal vehicle dynamics: ICE + MGU-K tractive power,
   mode-dependent drag/downforce, physically-derived corner speed limits
+- Runs on a **real track extracted from real 2026 telemetry** (VER's Suzuka
+  qualifying lap), not an invented layout — see the data pipeline section
+  below
 - Enforces the actual regulatory constraint that makes this a genuinely
   coupled problem: **activating lift-off regen (harvesting) disables active
   aero**
 - Solves for the lap-time-optimal per-segment deployment/aero policy via
   dynamic programming over a **(segment, battery SoC, speed)** state space
-- Compares the optimal policy against a naive fixed-fraction baseline
+- Compares the optimal policy against a naive fixed-fraction baseline —
+  calibrated so that baseline lands within ~0.1s of the real lap time
 - Stress-tests both policies under Monte Carlo wind/grip uncertainty — the
   same reason real teams don't trust a single deterministic answer
 - 15 tests covering the physics, the battery model, the regulatory coupling
   rule, and the optimizer's correctness (including a real bug the tests
-  caught — see [`docs/model_notes.md`](docs/model_notes.md))
+  caught — full writeup in [`docs/decisions.md`](docs/decisions.md))
 
 ## Relationship to my other F1 project
 
@@ -57,26 +61,50 @@ races). Conceptually they compose: an energy/aero deployment plan → pace →
 tyre degradation → pit strategy → race outcome. See each repo's README for
 the cross-link.
 
+## Dashboard
+
+A static dashboard, generated from a real run of the optimizer and Monte
+Carlo layer — not mock data. Dark, editorial theme in place of a generic
+data-dashboard look: serif italic headings, warm bronze accent, monospace
+telemetry numerals, an animated speed-trace hero.
+
+```bash
+PYTHONPATH=$(pwd) python dashboard/build_dashboard.py
+open dashboard/index.html   # or just double-click it
+```
+
+Regenerate it any time the model, track, or config changes — it always
+reflects a real simulation run, never placeholder numbers.
+
 ## Architecture
 
 ```
 src/
-├── config.py                  # Vehicle constants & 2026-spec assumptions (documented, some ESTIMATEs)
+├── config.py                  # Vehicle constants & 2026-spec assumptions (documented, some ESTIMATEs; drag calibrated against real lap)
 ├── track/
-│   └── segments.py            # Segment model + synthetic Spa-like track
+│   └── segments.py            # Segment model + real-telemetry track loader (+ synthetic fallback for tests)
 ├── energy/
 │   ├── physics.py             # Drag, downforce, corner-speed-limit, tractive power
 │   └── battery.py             # SoC model + the harvest-disables-aero rule
 ├── simulator/
-│   ├── segment_eval.py        # Shared (time, exit_speed, energy_delta) evaluators
+│   ├── segment_eval.py        # Shared (time, exit_speed, energy_delta) evaluators; power tapers with real battery headroom
 │   └── lap_sim.py             # Full forward lap simulation given a policy
 └── optimizer/
     ├── dp_solver.py           # DP over (segment, SoC bucket, speed bucket)
     └── monte_carlo.py         # Wind/grip uncertainty layer
 
-tests/                         # 15 tests: battery, lap sim, DP, Monte Carlo
-docs/model_notes.md            # Full model writeup, including a documented bug/fix
-demo.py                        # Runnable end-to-end example
+data/tracks/                   # Real-telemetry-derived track assets (JSON)
+scripts/
+└── extract_track_from_telemetry.py  # Reproducible extraction from TracingInsights/2026 telemetry
+tests/                          # 15 tests: battery, lap sim, DP, Monte Carlo, real-lap-time calibration
+docs/
+├── model_notes.md             # Full model writeup: physics, DP design, assumptions
+└── decisions.md                # Real engineering decisions and the bug found & fixed
+dashboard/
+├── template.html              # Dashboard shell (HTML/CSS/Chart.js, no data baked in)
+├── build_dashboard.py         # Runs the optimizer + Monte Carlo, injects real data
+└── index.html                 # Generated — always reflects the latest simulation run
+demo.py                        # Runnable end-to-end CLI example
 ```
 
 ## Quickstart
@@ -91,30 +119,55 @@ PYTHONPATH=$(pwd) python demo.py
 PYTHONPATH=$(pwd) pytest tests/ -v
 ```
 
-Example output:
+Example output (real Suzuka track, calibrated against VER's 90.262s qualifying lap):
 
 ```
-Optimal lap time:    67.80s
-Baseline lap time:   68.48s
-Gain over baseline: +0.682s
-Energy deployed:    4.26 MJ (cap: 8.50 MJ)
-Energy harvested:   0.54 MJ
+Optimal lap time:    89.71s
+Baseline lap time:   90.19s
+Gain over baseline: +0.477s
+Energy deployed:    5.04 MJ (cap: 8.50 MJ)
+Energy harvested:   1.24 MJ
 
 === Monte Carlo robustness (wind + grip noise, 1000 trials) ===
-  DP-optimal:  mean= 67.85s  std=0.667s  P10-P90=[66.99, 68.70]s
-  Baseline:    mean= 68.50s  std=0.594s  P10-P90=[67.74, 69.22]s
+  DP-optimal:  mean= 89.71s  std=0.579s  P10-P90=[88.98, 90.46]s
+  Baseline:    mean= 90.22s  std=0.602s  P10-P90=[89.42, 90.96]s
 ```
 
-## Data honesty
+## Data pipeline — what's real and what's modelled
 
-FastF1's public telemetry does not expose raw battery SoC or active-aero
-mode channels — those are proprietary team data, and 2026-season support in
-FastF1 is still preliminary. Rather than overclaim data access this project
-doesn't have, v1 runs on a physically-grounded **synthetic track model**
-(segment lengths and corner radii loosely modelled on Spa-Francorchamps).
-See [`docs/model_notes.md`](docs/model_notes.md) for the full list of
-documented assumptions, simplifications, and the roadmap for calibrating
-against real telemetry as more of the season is archived.
+This is the honest breakdown, not a marketing gloss:
+
+**Real** — sourced from actual 2026 F1 telemetry (via the free, public
+[TracingInsights/2026](https://github.com/TracingInsights/2026) archive,
+itself built on FastF1 + official timing):
+- Track geometry: straight lengths and corner positions, extracted from
+  VER's real 90.262s Suzuka qualifying lap (`scripts/extract_track_from_telemetry.py`)
+- Real observed apex speeds at every corner
+- The real lap time itself, used as a calibration target
+
+**Derived, self-consistently** — not in the telemetry directly, but computed
+from it using this repo's own physics model rather than guessed:
+- Corner radius: inferred by inverting the model's corner-speed-limit
+  formula against the real observed apex speed
+- Vehicle drag: calibrated (one parameter) so a baseline policy's lap time
+  on the real track lands within ~0.1s of the real 90.262s lap
+
+**Modelled overlay, not observed** — and there's a hard reason for that:
+FastF1 and every public F1 data source do not expose battery
+state-of-charge or active-aero mode telemetry. That's proprietary team
+data — nobody outside the team has it, not "not yet available to this
+project" but genuinely not public anywhere. So the energy deployment and
+aero-mode *decisions* this repo optimizes are a physics-grounded model
+running on top of real track geometry, not a reproduction of what any real
+car actually did lap to lap.
+
+Full breakdown, including the exact extraction method and its limitations
+(closely-spaced corners like Suzuka's esses can merge into fewer effective
+corners), in [`docs/model_notes.md`](docs/model_notes.md).
+
+To regenerate the track asset from scratch or build one for a different
+circuit/driver/lap, see
+[`scripts/extract_track_from_telemetry.py`](scripts/extract_track_from_telemetry.py).
 
 ## Key references
 
