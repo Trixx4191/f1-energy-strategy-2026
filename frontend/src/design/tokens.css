@@ -1,0 +1,120 @@
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,600;1,700;1,900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  /* surfaces — F1's actual brand navy-black, not pure black */
+  --bg-void: #15151e;
+  --bg-panel: #1e1e27;
+  --bg-panel-raised: #26262f;
+  --line-hairline: #38383f;
+
+  /* text */
+  --text-primary: #ffffff;
+  --text-muted: #9a9aa5;
+  --text-faint: #62626c;
+
+  /* channel colors — consistent everywhere a channel appears */
+  --ch-speed: #00d2ff;
+  --ch-throttle: #00da6a;
+  --ch-brake: #e10600;
+  --ch-steering: #b486ff;
+
+  /* semantic — F1 red as the single dominant accent */
+  --accent-red: #e10600;
+  --accent-red-dim: #8f0500;
+  --understeer: #e10600;
+  --oversteer: #b486ff;
+  --neutral-balance: #9a9aa5;
+  --confidence-high: #e10600;
+  --confidence-low: #3a3a42;
+
+  /* type */
+  --font-display: 'Titillium Web', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* layout */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --skew: -8deg;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-style: italic;
+  margin: 0;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.mono,
+.mono * {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent-red);
+}
+
+::selection {
+  background: var(--accent-red);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-red);
+  outline-offset: 2px;
+}
+
+/* the F1-broadcast angled accent bar — used on panel headers and active tabs */
+.angled-accent {
+  position: relative;
+}
+
+.angled-accent::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--accent-red);
+  transform: skewX(var(--skew));
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

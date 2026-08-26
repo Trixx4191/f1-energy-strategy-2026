@@ -1,0 +1,45 @@
+# Engineering thresholds and physical constants.
+# Kept out of code so heuristics can be tuned per car class without a redeploy.
+# All values are defaults for a generic modern open-wheel race car; override
+# per-session by loading a different file via RulesConfig.load(path).
+
+physics_bounds:
+  max_speed_kmh: 380.0
+  max_lat_g: 6.5
+  max_long_g_brake: -6.5     # most negative plausible braking deceleration
+  max_long_g_accel: 2.5
+  max_steering_angle_deg: 90.0
+
+vehicle:
+  mass_kg: 798.0             # approx F1 minimum weight w/ driver, adjust per car class
+  wheelbase_m: 3.6
+
+corner_detection:
+  steer_threshold_deg: 5.0
+  lat_g_threshold: 0.5
+  throttle_full_pct: 95.0
+  brake_threshold_pct: 5.0
+
+vehicle_balance:
+  understeer_threshold: 0.18
+  oversteer_threshold: 0.18
+  min_steer_for_calibration_deg: 3.0
+
+tyre:
+  degradation_significant_slope: -0.03   # normalized grip index drop per lap considered "real" vs noise
+  min_laps_for_trend: 3
+
+brake:
+  cooling_time_constant_s: 8.0           # exponential cooling between brake applications
+  ambient_temp_c: 25.0
+  energy_per_degree_j_per_c: 15000.0      # rough lumped thermal mass proxy for brake temp estimate
+                                            # (~4 discs, carbon-carbon composite, calibrated so a
+                                            # single heavy braking zone from ~300km/h reads a plausible
+                                            # ~150-200C rise, not a nonsensical four-figure spike)
+  fade_significant_drop_pct: 8.0         # % drop in peak deceleration vs stint baseline considered fade
+
+powertrain:
+  redline_rpm: 12000
+  upshift_target_rpm: 11500
+  coast_throttle_threshold_pct: 5.0
+  coast_brake_threshold_pct: 5.0

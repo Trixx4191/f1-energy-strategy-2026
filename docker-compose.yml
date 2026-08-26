@@ -1,0 +1,47 @@
+# NOTE: written and reviewed, not run here — no Docker daemon in this
+# sandbox. Run `docker compose up --build` yourself and confirm both
+# services come up and can talk to each other before relying on this.
+#
+# Redis is included for Phase 6+ when the AI Engineer's InMemoryCache
+# gets swapped for a real Redis-backed one (see backend/ai_engineer/cache.py
+# docstring — that swap is a one-file change, this service is here so
+# it's ready when you make it).
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8123:8123"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8123/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8123
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  redis_data:

@@ -1,103 +1,70 @@
-# ── Python 
+# --- Secrets / env / credentials ---
+.env
+.env.*
+*.pem
+*.key
+secrets.yaml
+secrets.yml
+**/config/local_rules.yaml
+credentials.json
+*token*.json
+
+# --- Python ---
 __pycache__/
 *.py[cod]
 *$py.class
-*.pyo
-*.pyd
-.Python
-*.egg
 *.egg-info/
-dist/
+.eggs/
 build/
-eggs/
-parts/
-var/
-sdist/
-develop-eggs/
-.installed.cfg
-lib/
-lib64/
-wheels/
-
-# ── Virtual environments ─────
-venv/
+dist/
 .venv/
+venv/
 env/
-ENV/
-.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
 
-# ── Environment variables ────
-.env
-.env.local
-.env.*.local
-*.env
+# --- FastF1 / telemetry caches (these get big fast) ---
+.fastf1_cache/
+fastf1_cache/
+*.ff1pkl
 
-# ── Data and caches (large or regenerated automatically)
-data/
-cache/
-tmp/
-temp/
-*.log
-*.out
-*.err
-*.sqlite
-*.db
-*.parquet
-*.pkl
-*.pickle
-*.joblib
-*.npy
-*.npz
-*.h5
-*.hdf5
-*.zip
-*.tar
-*.gz
-*.7z
-
-# ── Outputs (generated files)
-outputs/
-results/
-reports/
-*.png
-*.pdf
+# --- Data files (raw telemetry, exports, DB files) ---
 *.csv
-*.html
+*.parquet
+*.duckdb
+*.sqlite
+*.sqlite3
+data/raw/
+data/cache/
+*.log
 
-# ── Jupyter 
-.ipynb_checkpoints/
-*.ipynb
+# --- Frontend (Vite/React) ---
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
 
-# ── IDEs ──
+# --- Node / frontend (once Phase 4 frontend exists) ---
+node_modules/
+dist/
+.next/
+*.local
+
+# --- OS / editor cruft ---
+.DS_Store
+Thumbs.db
 .vscode/
 .idea/
 *.swp
-*.swo
-.DS_Store
-Thumbs.db
 
-# ── Test & coverage ──────────
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
+# --- Docker ---
+*.pid
 
-# ── Frontend / Node.js ────────
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-.next/
-out/
-.build/
-coverage/
-
-# ── Streamlit ────────────────
-.streamlit/secrets.toml
-
-# ── Backup files ────────────
-*.bak
-*.orig
-
-files.zip
+# NOTE: *.csv is ignored globally above because raw telemetry exports can be
+# huge and often contain session-specific data you don't want committed.
+# If you need to commit a small sample/fixture CSV on purpose, force-add it:
+#   git add -f backend/tests/fixtures/sample_small.csv

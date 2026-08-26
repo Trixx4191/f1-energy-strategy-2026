@@ -1,0 +1,32 @@
+# Backend container for the Telemetry Analysis Engine API.
+#
+# NOTE: this Dockerfile was written and hand-reviewed but NOT built or run
+# in the environment that produced it — there was no Docker daemon
+# available there. Build it yourself before trusting it in CI/deploy:
+#   docker build -t tae-backend -f Dockerfile.backend .
+#   docker run -p 8123:8123 tae-backend
+# and confirm `curl localhost:8123/health` responds before relying on it.
+
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# system deps for scipy/numpy wheels build cleanly on slim images
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/ ./backend/
+COPY pytest.ini .
+
+ENV PYTHONUNBUFFERED=1
+EXPOSE 8123
+
+# run the test suite at build time as a cheap sanity gate -- fails the
+# build if something's broken, rather than shipping a silently-broken image
+RUN python -m pytest backend/tests/ -q
+
+CMD ["uvicorn", "backend.api.main:app", "--host", "0.0.0.0", "--port", "8123"]

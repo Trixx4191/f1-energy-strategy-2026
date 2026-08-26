@@ -1,0 +1,99 @@
+{
+  "source": "TracingInsights/2026 (github.com/TracingInsights/2026), Apache-2.0",
+  "credit_chain": "FastF1 -> TracingInsights -> this repo",
+  "session": "2026 Japanese Grand Prix, Qualifying, VER, Lap 11 (90.262s)",
+  "circuit": "Suzuka International Racing Course",
+  "total_length_m": 5772.6,
+  "extraction_method": "Corner apexes detected as local minima (scipy.signal.find_peaks, prominence=5km/h) in a 2m-resampled, 5-point-smoothed speed-vs-distance trace. Corner zones are a fixed 80m window around each apex; straights fill the remainder. NOTE: this coarsens Suzuka's closely-spaced esses (Turns 3-7) into fewer effective corners than the real circuit's 18 -- a documented simplification of the extraction, not an error in the underlying telemetry.",
+  "segments": [
+    {
+      "name": "Straight before Turn 1 (first corner)",
+      "seg_type": "straight",
+      "length_m": 802.1
+    },
+    {
+      "name": "Turn 1 (first corner)",
+      "seg_type": "corner",
+      "length_m": 80.0,
+      "apex_speed_kmh": 161.0,
+      "braking_zone": false
+    },
+    {
+      "name": "Straight before Turn 2/3 (Esses entry)",
+      "seg_type": "straight",
+      "length_m": 320.0
+    },
+    {
+      "name": "Turn 2/3 (Esses entry)",
+      "seg_type": "corner",
+      "length_m": 80.0,
+      "apex_speed_kmh": 203.2,
+      "braking_zone": false
+    },
+    {
+      "name": "Straight before Turn 4/5/6 (S Curves)",
+      "seg_type": "straight",
+      "length_m": 236.0
+    },
+    {
+      "name": "Turn 4/5/6 (S Curves)",
+      "seg_type": "corner",
+      "length_m": 80.0,
+      "apex_speed_kmh": 174.4,
+      "braking_zone": false
+    },
+    {
+      "name": "Straight before Turn 7 (Dunlop)",
+      "seg_type": "straight",
+      "length_m": 798.0
+    },
+    {
+      "name": "Turn 7 (Dunlop)",
+      "seg_type": "corner",
+      "length_m": 80.0,
+      "apex_speed_kmh": 140.3,
+      "braking_zone": false
+    },
+    {
+      "name": "Straight before Degner/Hairpin complex",
+      "seg_type": "straight",
+      "length_m": 388.0
+    },
+    {
+      "name": "Degner/Hairpin complex",
+      "seg_type": "corner",
+      "length_m": 80.0,
+      "apex_speed_kmh": 75.0,
+      "braking_zone": true
+    },
+    {
+      "name": "Straight before Spoon Curve",
+      "seg_type": "straight",
+      "length_m": 966.0
+    },
+    {
+      "name": "Spoon Curve",
+      "seg_type": "corner",
+      "length_m": 80.0,
+      "apex_speed_kmh": 159.2,
+      "braking_zone": false
+    },
+    {
+      "name": "Straight before 130R/Casio Triangle",
+      "seg_type": "straight",
+      "length_m": 1346.0
+    },
+    {
+      "name": "130R/Casio Triangle",
+      "seg_type": "corner",
+      "length_m": 80.0,
+      "apex_speed_kmh": 88.7,
+      "braking_zone": true
+    },
+    {
+      "name": "Main straight (to start/finish)",
+      "seg_type": "straight",
+      "length_m": 356.5
+    }
+  ]
+}
