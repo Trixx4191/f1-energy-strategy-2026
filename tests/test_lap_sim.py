@@ -64,7 +64,7 @@ def test_baseline_matches_real_lap_time_within_calibration_tolerance():
     (drag-only) calibration to one lap."""
     track = load_real_track(DEFAULT_REAL_TRACK_PATH)
     battery = BatteryState(soc_mj=VEHICLE.battery_capacity_mj, capacity_mj=VEHICLE.battery_capacity_mj)
-    from src.optimizer.dp_solver import _baseline_policy
-    result = simulate_lap(track, _baseline_policy(track), battery)
+    from src.simulator.baseline_policy import baseline_policy
+    result = simulate_lap(track, baseline_policy(track), battery)
     REAL_LAP_TIME_S = 90.262
     assert abs(result.lap_time_s - REAL_LAP_TIME_S) < 0.5

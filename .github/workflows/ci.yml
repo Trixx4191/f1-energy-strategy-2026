@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  backend-tests:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,34 +16,10 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Run tests
-        run: pytest backend/tests/ -v
-
-  frontend-build:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
-        run: npm ci
-      - name: Lint
-        run: npm run lint
-      - name: Typecheck + build
-        run: npm run build
-
-  docker-build:
-    runs-on: ubuntu-latest
-    needs: [backend-tests, frontend-build]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build backend image (runs test suite as a build-time gate)
-        run: docker build -t tae-backend -f Dockerfile.backend .
-      - name: Build frontend image
-        run: docker build -t tae-frontend -f Dockerfile.frontend .
+      - name: Run core (v0 correlation) test suite
+        run: PYTHONPATH=$(pwd) pytest tests/ -v
+      - name: Run archived optimizer/dashboard layer (non-blocking)
+        run: PYTHONPATH=$(pwd) pytest archive/optimizer_strategy_layer/ -v
+        continue-on-error: true
+      - name: Run the correlation demo end-to-end
+        run: PYTHONPATH=$(pwd) python correlate_demo.py

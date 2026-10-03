@@ -1,0 +1,65 @@
+# 2026 F1 Technical Regulations — hard clamps.
+#
+# These are non-negotiable limits, deliberately kept separate from
+# src/config.py (tunable model/vehicle parameters). A model that silently
+# exceeds any value here is illegal, not fast — see src/regs_auditor.py,
+# which enforces every key below and raises IllegalLapError with the exact
+# constraint and value on violation.
+#
+# citation_status: "placeholder" means the article number is not yet
+# verified against the actual FIA Technical Regulations text (see PDF
+# addendum S18 / analysis Finding 6). Do not treat these as authoritative
+# until checked.
+
+power_unit:
+  ice_power_cap_kw: 400.0
+  regulation: "Art. 5.x (power unit)"
+  citation_status: placeholder
+
+fuel:
+  max_flow_mj_per_h: 3000.0
+  lhv_mj_per_kg: 44.0
+  rpm_schedule:
+    # Below rpm_threshold, max flow derates linearly: cap(n) = cap * (n / rpm_threshold)
+    rpm_threshold: 10500
+  regulation: "Art. 5.x (fuel flow)"
+  citation_status: placeholder
+
+ers:
+  mgu_k_power_cap_kw: 350.0          # motoring AND generating, symmetric
+  mgu_k_torque_cap_nm: 500.0         # crank-referenced
+  harvest_cap_mj_per_lap: 9.0
+  delta_soc_cap_mj_per_lap: 4.0      # E_usable
+  regulation: "Art. 5.x (ERS)"
+  citation_status: placeholder
+
+energy_store:
+  min_mass_kg: 35.0
+  max_voltage_v: 1000.0
+  regulation: "Art. 5.x (battery)"
+  citation_status: placeholder
+
+chassis:
+  min_mass_kg: 800.0                 # incl. driver
+  regulation: "Art. 4.x (chassis)"
+  citation_status: placeholder
+
+aero:
+  x_mode_legal_only_in_designated_zones: true
+  x_mode_illegal_in_corners: true
+  x_mode_illegal_in_braking_zones: true
+  regulation: "Art. (x-mode / active aero)"
+  citation_status: placeholder
+
+ers_start:
+  mgu_k_standing_start_below_kmh: 50
+  standing_start_deploy_illegal: true
+  regulation: "Art. 5.x (start)"
+  citation_status: placeholder
+
+manual_override:
+  max_speed_kmh: 337
+  permitted_race_conditions_only: true
+  requires_driver_and_ecu_activation: true
+  regulation: "Art. 5.x (override)"
+  citation_status: placeholder

@@ -1,5 +1,14 @@
 # F1 Energy Deployment & Active Aero Strategy Optimizer (2026-spec)
 
+> **18SEP2026 update:** this repo has been reorganized around a
+> correlation-first plan (validate a physics model against a real driven
+> lap, point by point) rather than the original DP-optimizer-first
+> structure. The DP solver, Monte Carlo layer, and dashboard are real,
+> tested, and still run — but they've moved to `archive/`, since they're a
+> different problem class from the new v0 critical path. Start with
+> `correlate_demo.py` and `docs/plan_reconciliation.md`, which records
+> exactly what moved, what changed, and why.
+
 > **The problem every 2026 F1 team is currently unsolved on, formulated as a
 > constrained dynamic program.**
 > A per-lap energy deployment optimizer for 2026-spec F1 cars — deciding, for
@@ -61,50 +70,59 @@ races). Conceptually they compose: an energy/aero deployment plan → pace →
 tyre degradation → pit strategy → race outcome. See each repo's README for
 the cross-link.
 
-## Dashboard
+## Dashboard (archived, not on the v0 path)
 
 A static dashboard, generated from a real run of the optimizer and Monte
 Carlo layer — not mock data. Dark, editorial theme in place of a generic
 data-dashboard look: serif italic headings, warm bronze accent, monospace
 telemetry numerals, an animated speed-trace hero.
 
-```bash
-PYTHONPATH=$(pwd) python dashboard/build_dashboard.py
-open dashboard/index.html   # or just double-click it
-```
+Moved to `archive/dashboard/` — the correlation-first plan this repo now
+follows is explicit that the v0 interface is a printed residual sentence,
+not a website (see `docs/plan_reconciliation.md`). Still real, tested code;
+still runs:
 
-Regenerate it any time the model, track, or config changes — it always
-reflects a real simulation run, never placeholder numbers.
+```bash
+PYTHONPATH=$(pwd) python archive/dashboard/build_dashboard.py
+open archive/dashboard/index.html   # or just double-click it
+```
 
 ## Architecture
 
 ```
+regs_2026.yaml                 # Hard regulatory clamps, separate from tunable params (NEW)
+correlate_demo.py               # v0 interface: plant + audit + correlate, prints ONE residual sentence (NEW)
+pytest.ini                      # Scopes default `pytest` to tests/ (archive/ excluded by default)
+
 src/
-├── config.py                  # Vehicle constants & 2026-spec assumptions (documented, some ESTIMATEs; drag calibrated against real lap)
+├── config.py                  # Tunable vehicle params (some ESTIMATEs; drag calibrated against real lap)
+├── plant.py                   # NEW: distance-based integrator, Fx_tire/Fx_PU force convention, wing slew, per-lap ERS budget reset
+├── driver.py                  # NEW: point-follower braking model + v0 deploy heuristic
+├── regs_auditor.py            # NEW: fail-closed IllegalLapError, checks every clamp in regs_2026.yaml
+├── correlate.py                # NEW: point-by-point residuals + gates A-F, resampled onto a shared 1m grid
+├── track_distance.py           # NEW: bridges segment/radius track model to a continuous s-grid, kappa(s)
 ├── track/
 │   └── segments.py            # Segment model + real-telemetry track loader (+ synthetic fallback for tests)
 ├── energy/
 │   ├── physics.py             # Drag, downforce, corner-speed-limit, tractive power
-│   └── battery.py             # SoC model + the harvest-disables-aero rule
-├── simulator/
-│   ├── segment_eval.py        # Shared (time, exit_speed, energy_delta) evaluators; power tapers with real battery headroom
-│   └── lap_sim.py             # Full forward lap simulation given a policy
-└── optimizer/
-    ├── dp_solver.py           # DP over (segment, SoC bucket, speed bucket)
-    └── monte_carlo.py         # Wind/grip uncertainty layer
+│   └── battery.py             # SoC model + the harvest-disables-aero rule (used by the archived optimizer layer)
+└── simulator/
+    ├── segment_eval.py        # Shared (time, exit_speed, energy_delta) evaluators
+    ├── lap_sim.py              # Full forward lap simulation given a policy
+    └── baseline_policy.py      # NEW: naive reference policy, extracted so the calibration test doesn't need the archived DP layer
 
 data/tracks/                   # Real-telemetry-derived track assets (JSON)
 scripts/
 └── extract_track_from_telemetry.py  # Reproducible extraction from TracingInsights/2026 telemetry
-tests/                          # 15 tests: battery, lap sim, DP, Monte Carlo, real-lap-time calibration
+tests/                          # 34 tests: battery, lap sim, plant, driver, regs auditor, correlation, real-lap-time calibration
 docs/
-├── model_notes.md             # Full model writeup: physics, DP design, assumptions
-└── decisions.md                # Real engineering decisions and the bug found & fixed
-dashboard/
-├── template.html              # Dashboard shell (HTML/CSS/Chart.js, no data baked in)
-├── build_dashboard.py         # Runs the optimizer + Monte Carlo, injects real data
-└── index.html                 # Generated — always reflects the latest simulation run
-demo.py                        # Runnable end-to-end CLI example
+├── model_notes.md             # Original model writeup: physics, DP design, assumptions
+├── decisions.md                # Real engineering decisions and the bug found & fixed
+└── plan_reconciliation.md      # NEW: what moved, what changed, and why (read this first)
+
+archive/                        # Out of the v0 critical path, not deleted -- still real, tested, runnable
+├── optimizer_strategy_layer/   # DP solver + Monte Carlo + demo.py: a different problem class (strategy optimization, not correlation)
+└── dashboard/                  # Static HTML dashboard: the plan's v0 interface is a residual sentence, not a website
 ```
 
 ## Quickstart
@@ -115,12 +133,31 @@ cd f1-energy-strategy-2026
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
-PYTHONPATH=$(pwd) python demo.py
-PYTHONPATH=$(pwd) pytest tests/ -v
+PYTHONPATH=$(pwd) python correlate_demo.py
+PYTHONPATH=$(pwd) pytest -v          # core v0 suite (tests/), archive/ excluded by pytest.ini
 ```
 
-Example output (real Suzuka track, calibrated against VER's 90.262s qualifying lap):
+Example output (real Suzuka track):
 
+```
+Track: 15 segments, 5771 m (real Suzuka lap, VER Q11)
+
+Regulation auditor: ILLEGAL LAP -- delta-SoC 8.504 MJ exceeds 4.000 MJ cap (Art. 5.x (ERS))
+```
+
+This is the expected v0 outcome, not a bug: the open-loop driver model
+doesn't wire in braking/harvest yet, so it deploys everywhere and trips the
+fail-closed ΔSoC clamp on the first run — exactly the "run open-loop lap,
+expect garbage" milestone the plan describes. See
+`docs/plan_reconciliation.md` for the next steps that get this to a legal,
+correlated lap.
+
+The original DP-optimizer demo (still fully working, archived) prints the
+old-style output:
+
+```bash
+PYTHONPATH=$(pwd) python archive/optimizer_strategy_layer/demo.py
+```
 ```
 Optimal lap time:    89.71s
 Baseline lap time:   90.19s

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1 Energy Strategy — 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #14110F;
+    --surface: #1D1916;
+    --surface-2: #241F1B;
+    --rule: #332C25;
+    --ink: #F4EFE6;
+    --ink-muted: #A69C8D;
+    --ink-faint: #6E655A;
+    --accent: #C9A876;
+    --accent-dim: #8A7350;
+    --harvest: #7C8C7A;
+    --deploy: #C9A876;
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 40px;}
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:26px 40px;
+    mix-blend-mode:normal;
+  }
+  .brand{
+    font-family:var(--serif); font-style:italic; font-size:19px; letter-spacing:0.02em;
+    color:var(--ink);
+  }
+  .brand b{font-style:normal; font-weight:400; color:var(--accent);}
+  .navlinks{display:flex; gap:36px; font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-muted);}
+  .navlinks a{text-decoration:none; transition:color .2s;}
+  .navlinks a:hover{color:var(--accent);}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    min-height:100vh;
+    display:flex; flex-direction:column; justify-content:center;
+    padding:140px 40px 100px;
+    overflow:hidden;
+    border-bottom:1px solid var(--rule);
+  }
+  .hero-trace{
+    position:absolute; inset:0; width:100%; height:100%;
+    opacity:0.55;
+  }
+  .hero-inner{position:relative; z-index:2; max-width:1180px; margin:0 auto; width:100%;}
+  .eyebrow{
+    font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:var(--accent);
+    margin-bottom:22px; display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{content:''; width:26px; height:1px; background:var(--accent);}
+  h1{
+    font-family:var(--serif); font-weight:400; font-size:clamp(40px, 6vw, 74px);
+    line-height:1.08; letter-spacing:-0.01em; max-width:820px;
+    color:var(--ink);
+  }
+  h1 em{font-style:italic; color:var(--accent);}
+  .hero-sub{
+    margin-top:26px; max-width:520px; font-size:16px; line-height:1.7; color:var(--ink-muted);
+  }
+  .hero-stats{
+    display:flex; gap:64px; margin-top:64px; flex-wrap:wrap;
+  }
+  .stat .num{
+    font-family:var(--mono); font-size:40px; color:var(--accent); letter-spacing:-0.02em;
+  }
+  .stat .num small{font-size:20px; color:var(--ink-faint); margin-left:2px;}
+  .stat .lbl{
+    margin-top:8px; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-faint);
+  }
+  .scrolldown{
+    position:absolute; bottom:40px; left:40px; font-size:11px; letter-spacing:0.12em;
+    text-transform:uppercase; color:var(--ink-faint); display:flex; align-items:center; gap:10px;
+  }
+  .scrolldown .line{width:1px; height:30px; background:var(--ink-faint); animation:pulse 2.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:.3;} 50%{opacity:1;}}
+
+  /* ---------- SECTION GENERIC ---------- */
+  section{padding:110px 0;}
+  .section-head{max-width:640px; margin-bottom:64px;}
+  .section-eyebrow{
+    font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:16px;
+  }
+  h2{
+    font-family:var(--serif); font-weight:400; font-size:clamp(28px, 3.4vw, 40px); line-height:1.2; color:var(--ink);
+  }
+  h2 em{font-style:italic; color:var(--accent);}
+  .section-body{margin-top:18px; font-size:15px; line-height:1.75; color:var(--ink-muted); max-width:560px;}
+
+  #context{background:var(--surface); border-top:1px solid var(--rule); border-bottom:1px solid var(--rule);}
+  .context-grid{display:grid; grid-template-columns:1.1fr 0.9fr; gap:80px; align-items:start;}
+  .quote{
+    font-family:var(--serif); font-style:italic; font-size:22px; line-height:1.6; color:var(--ink);
+    border-left:2px solid var(--accent); padding-left:28px;
+  }
+  .quote cite{
+    display:block; margin-top:16px; font-style:normal; font-family:var(--sans); font-size:11px;
+    letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-faint);
+  }
+  .fact-list{display:flex; flex-direction:column; gap:26px;}
+  .fact{display:flex; gap:20px; align-items:baseline; border-top:1px solid var(--rule); padding-top:18px;}
+  .fact .fnum{font-family:var(--mono); font-size:24px; color:var(--accent); min-width:90px;}
+  .fact .flbl{font-size:13px; color:var(--ink-muted); line-height:1.5;}
+
+  /* ---------- SEGMENT STRIP ---------- */
+  .strip-scroll{
+    display:flex; gap:1px; overflow-x:auto; margin:0 -40px; padding:0 40px 20px;
+    scrollbar-width:thin; scrollbar-color:var(--rule) transparent;
+  }
+  .strip-scroll::-webkit-scrollbar{height:6px;}
+  .strip-scroll::-webkit-scrollbar-thumb{background:var(--rule); border-radius:3px;}
+  .seg-card{
+    flex:0 0 180px; background:var(--surface); border:1px solid var(--rule);
+    padding:22px 18px; position:relative; transition:border-color .2s, background .2s;
+  }
+  .seg-card:hover{border-color:var(--accent-dim); background:var(--surface-2);}
+  .seg-idx{font-family:var(--mono); font-size:11px; color:var(--ink-faint);}
+  .seg-name{
+    font-family:var(--serif); font-size:14px; margin-top:10px; line-height:1.3; min-height:36px; color:var(--ink);
+  }
+  .seg-mode{
+    margin-top:16px; display:flex; align-items:center; gap:8px; font-size:11px;
+    letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-muted);
+  }
+  .dot{width:7px; height:7px; border-radius:50%; flex:none;}
+  .dot.x{background:var(--deploy);}
+  .dot.z{background:var(--ink-faint);}
+  .dot.harvest{background:var(--harvest);}
+  .seg-speed{
+    margin-top:14px; font-family:var(--mono); font-size:22px; color:var(--ink);
+  }
+  .seg-speed small{font-size:11px; color:var(--ink-faint); font-family:var(--sans);}
+  .seg-tag{
+    margin-top:10px; font-size:10px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--accent); opacity:0;
+  }
+  .seg-tag.show{opacity:1;}
+
+  /* ---------- CHARTS ---------- */
+  #trace{border-bottom:1px solid var(--rule);}
+  .chart-card{
+    background:var(--surface); border:1px solid var(--rule); padding:36px 36px 24px; margin-bottom:24px;
+  }
+  .chart-card h3{
+    font-family:var(--serif); font-style:italic; font-size:17px; font-weight:400; color:var(--ink); margin-bottom:4px;
+  }
+  .chart-card .chart-sub{font-size:12px; color:var(--ink-faint); margin-bottom:20px;}
+  .legend-row{display:flex; gap:24px; margin-bottom:18px;}
+  .legend-item{display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-muted);}
+  .legend-swatch{width:16px; height:2px;}
+  canvas{max-height:280px;}
+
+  /* ---------- MC ---------- */
+  #mc{background:var(--surface); border-top:1px solid var(--rule);}
+  .mc-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px;}
+  .mc-summary{display:flex; justify-content:space-between; margin-top:18px; padding-top:18px; border-top:1px solid var(--rule);}
+  .mc-summary .m{text-align:left;}
+  .mc-summary .m .v{font-family:var(--mono); font-size:20px; color:var(--ink);}
+  .mc-summary .m .k{font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-faint); margin-top:4px;}
+
+  /* ---------- FOOTER ---------- */
+  footer{padding:70px 0; border-top:1px solid var(--rule);}
+  .footer-grid{display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:30px;}
+  footer .brand{margin-bottom:14px;}
+  footer p{font-size:13px; color:var(--ink-muted); max-width:360px; line-height:1.7;}
+  .footer-links{display:flex; gap:28px;}
+  .footer-links a{font-size:12px; letter-spacing:0.08em; text-transform:uppercase; text-decoration:none; color:var(--ink-muted); border-bottom:1px solid transparent; transition:color .2s, border-color .2s; padding-bottom:2px;}
+  .footer-links a:hover{color:var(--accent); border-color:var(--accent);}
+  .assumption-note{
+    margin-top:40px; padding-top:24px; border-top:1px solid var(--rule);
+    font-size:12px; color:var(--ink-faint); line-height:1.8; max-width:720px;
+  }
+  .assumption-note b{color:var(--ink-muted); font-weight:600;}
+
+  @media (max-width:860px){
+    .context-grid{grid-template-columns:1fr; gap:48px;}
+    .mc-grid{grid-template-columns:1fr;}
+    .hero-stats{gap:36px;}
+    nav{padding:20px;}
+    .wrap{padding:0 20px;}
+    .hero{padding:120px 20px 70px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">2026 <b>Energy Strategy</b></div>
+  <div class="navlinks">
+    <a href="#context">Why</a>
+    <a href="#segments">Policy</a>
+    <a href="#trace">Lap Trace</a>
+    <a href="#mc">Robustness</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <svg class="hero-trace" id="heroTrace" viewBox="0 0 1180 500" preserveAspectRatio="none"></svg>
+  <div class="hero-inner">
+    <div class="eyebrow">2026-Spec Energy Deployment &amp; Active Aero</div>
+    <h1>Deploy less.<br>Arrive <em>faster.</em></h1>
+    <p class="hero-sub">
+      A per-segment energy deployment and active-aero optimizer for 2026-spec
+      F1 cars — the exact problem teams are still unresolved on, three months
+      into the new regulations, solved as a constrained dynamic program.
+    </p>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="num" id="statGain">—</div>
+        <div class="lbl">Gained per lap, vs. baseline</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="statOptimal">—</div>
+        <div class="lbl">Optimal lap time</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="statEnergy">—</div>
+        <div class="lbl">Energy deployed / cap</div>
+      </div>
+    </div>
+  </div>
+  <div class="scrolldown"><div class="line"></div>Scroll</div>
+</section>
+
+<section id="context">
+  <div class="wrap context-grid">
+    <div>
+      <div class="section-eyebrow">The Problem</div>
+      <h2>Nobody has this <em>solved</em> yet.</h2>
+      <p class="quote">
+        Red Bull was still undecided over which deployment strategy would
+        work best. Williams ran five different presets because their own
+        simulations hadn't converged on an answer.
+        <cite>— Reporting from the 2026 Belgian Grand Prix weekend</cite>
+      </p>
+    </div>
+    <div class="fact-list">
+      <div class="fact">
+        <div class="fnum">50/50</div>
+        <div class="flbl">ICE / electrical power split under the 2026 regs — up from roughly 20% electrical, with the MGU-H removed entirely.</div>
+      </div>
+      <div class="fact">
+        <div class="fnum">+3.8s</div>
+        <div class="flbl">Spa pole lap, 2026 vs. 2025 (1:44.361 vs 1:40.562) — largely attributable to unresolved energy and aero deployment.</div>
+      </div>
+      <div class="fact">
+        <div class="fnum">1 rule</div>
+        <div class="flbl">Activating lift-off regen disables active aero — the hard coupling that makes this a genuinely constrained problem, not a free choice.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="segments">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">Optimal Policy</div>
+      <h2>Twelve segments, <em>one decision each.</em></h2>
+      <p class="section-body">
+        Deploy, harvest, or coast — and in which aero mode — solved
+        segment-by-segment on a real Suzuka lap by a dynamic program over
+        battery charge and speed.
+      </p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="strip-scroll" id="segStrip"></div>
+  </div>
+</section>
+
+<section id="trace">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">Lap Trace</div>
+      <h2>Optimal vs. <em>baseline,</em> segment by segment.</h2>
+      <p class="section-body">
+        Speed and battery state of charge across the lap. The optimizer
+        deploys more decisively where it pays off and preserves charge
+        where it doesn't — the baseline just deploys a fixed amount everywhere.
+      </p>
+    </div>
+    <div class="chart-card">
+      <h3>Speed</h3>
+      <div class="chart-sub">Kilometres per hour, by distance around the lap</div>
+      <div class="legend-row">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span>Optimal</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--ink-faint)"></span>Baseline</div>
+      </div>
+      <canvas id="speedChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Battery State of Charge</h3>
+      <div class="chart-sub">Megajoules remaining, by distance around the lap</div>
+      <div class="legend-row">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span>Optimal</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--ink-faint)"></span>Baseline</div>
+      </div>
+      <canvas id="socChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<section id="mc">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">Robustness</div>
+      <h2>Faster <em>and</em> no less predictable.</h2>
+      <p class="section-body">
+        1,500 Monte Carlo trials per policy, with wind and grip noise applied
+        — the same reason real teams don't trust a single deterministic
+        answer.
+      </p>
+    </div>
+    <div class="mc-grid">
+      <div class="chart-card">
+        <h3>Optimal policy</h3>
+        <div class="chart-sub">Lap time distribution under noise</div>
+        <canvas id="mcOptChart"></canvas>
+        <div class="mc-summary">
+          <div class="m"><div class="v" id="mcOptMean">—</div><div class="k">Mean</div></div>
+          <div class="m"><div class="v" id="mcOptStd">—</div><div class="k">Std. Dev.</div></div>
+          <div class="m"><div class="v" id="mcOptRange">—</div><div class="k">P10–P90</div></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Baseline policy</h3>
+        <div class="chart-sub">Lap time distribution under noise</div>
+        <canvas id="mcBaseChart"></canvas>
+        <div class="mc-summary">
+          <div class="m"><div class="v" id="mcBaseMean">—</div><div class="k">Mean</div></div>
+          <div class="m"><div class="v" id="mcBaseStd">—</div><div class="k">Std. Dev.</div></div>
+          <div class="m"><div class="v" id="mcBaseRange">—</div><div class="k">P10–P90</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="brand">2026 <b>Energy Strategy</b></div>
+        <p>A companion project to F1-Strategy-AI — a per-lap energy deployment and active-aero optimizer for 2026-spec cars, built as a dynamic program over battery charge and speed.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#context">Why it matters</a>
+        <a href="#segments">Policy</a>
+        <a href="#trace">Lap trace</a>
+        <a href="#mc">Robustness</a>
+      </div>
+    </div>
+    <div class="assumption-note">
+      <b>On the data:</b> track geometry (straight lengths, corner positions,
+      real apex speeds) is extracted from real 2026 F1 telemetry — VER's
+      90.262s qualifying lap at Suzuka, sourced from the public
+      TracingInsights/2026 archive (itself built on FastF1 + official
+      timing). Corner <em>radius</em> isn't in the telemetry directly; it's
+      derived by inverting this model's own physics against the real
+      observed apex speed. Vehicle drag is calibrated (single parameter)
+      so the baseline policy's lap time lands within ~0.1s of that real
+      lap. Battery state-of-charge and active-aero mode are NOT in any
+      public telemetry anywhere — that's proprietary team data — so the
+      energy/aero deployment decisions themselves remain a modelled overlay
+      on top of the real track and calibrated physics, not observed data.</div>
+    <div class="assumption-note">
+      <b>On the estimates:</b> several 2026-spec regulatory constants (exact
+      deploy/harvest caps, battery capacity) are not all publicly confirmed
+      at full precision — see <code>src/config.py</code> for which values
+      are marked ESTIMATE and why.</div>
+    <div class="assumption-note">
+      <b>Full assumptions</b> and a documented DP design bug are in the
+      repo's <code>docs/</code>.</div>
+  </div>
+</footer>
+
+<script>
+const DATA = {"lap_time_optimal":89.711,"lap_time_baseline":90.188,"gain_s":0.477,"energy_deployed_mj":5.037,"energy_harvested_mj":1.237,"deploy_cap_mj":8.5,"battery_capacity_mj":4.0,"segments":[{"name":"Straight before Turn 1 (first corner)","type":"straight","length_m":802.1,"cum_dist_m":802.1,"time_s":11.3,"speed_kmh":267.7,"soc_mj":3.011,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":87.5,"is_harvesting":false},{"name":"Turn 1 (first corner)","type":"corner","length_m":80.0,"cum_dist_m":882.1,"time_s":1.344,"speed_kmh":161.0,"soc_mj":3.011,"aero_mode":"z_mode","requested_mode":"z_mode","deploy_kw":0.0,"is_harvesting":false},{"name":"Straight before Turn 2/3 (Esses entry)","type":"straight","length_m":320.0,"cum_dist_m":1202.1,"time_s":5.5,"speed_kmh":236.4,"soc_mj":3.011,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":0.0,"is_harvesting":false},{"name":"Turn 2/3 (Esses entry)","type":"corner","length_m":80.0,"cum_dist_m":1282.1,"time_s":1.31,"speed_kmh":203.2,"soc_mj":3.011,"aero_mode":"z_mode","requested_mode":"z_mode","deploy_kw":0.0,"is_harvesting":false},{"name":"Straight before Turn 4/5/6 (S Curves)","type":"straight","length_m":236.0,"cum_dist_m":1518.1,"time_s":3.7,"speed_kmh":250.5,"soc_mj":2.688,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":87.5,"is_harvesting":false},{"name":"Turn 4/5/6 (S Curves)","type":"corner","length_m":80.0,"cum_dist_m":1598.1,"time_s":1.356,"speed_kmh":174.4,"soc_mj":2.688,"aero_mode":"z_mode","requested_mode":"z_mode","deploy_kw":0.0,"is_harvesting":false},{"name":"Straight before Turn 7 (Dunlop)","type":"straight","length_m":798.0,"cum_dist_m":2396.1,"time_s":11.15,"speed_kmh":282.2,"soc_mj":0.736,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":175.0,"is_harvesting":false},{"name":"Turn 7 (Dunlop)","type":"corner","length_m":80.0,"cum_dist_m":2476.1,"time_s":1.363,"speed_kmh":140.3,"soc_mj":0.736,"aero_mode":"z_mode","requested_mode":"z_mode","deploy_kw":0.0,"is_harvesting":false},{"name":"Straight before Degner/Hairpin complex","type":"straight","length_m":388.0,"cum_dist_m":2864.1,"time_s":6.25,"speed_kmh":245.3,"soc_mj":0.2,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":350.0,"is_harvesting":false},{"name":"Degner/Hairpin complex","type":"corner","length_m":80.0,"cum_dist_m":2944.1,"time_s":1.815,"speed_kmh":72.0,"soc_mj":0.835,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":0.0,"is_harvesting":true},{"name":"Straight before Spoon Curve","type":"straight","length_m":966.0,"cum_dist_m":3910.1,"time_s":15.0,"speed_kmh":250.9,"soc_mj":0.2,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":350.0,"is_harvesting":false},{"name":"Spoon Curve","type":"corner","length_m":80.0,"cum_dist_m":3990.1,"time_s":1.404,"speed_kmh":159.2,"soc_mj":0.2,"aero_mode":"z_mode","requested_mode":"z_mode","deploy_kw":0.0,"is_harvesting":false},{"name":"Straight before 130R/Casio Triangle","type":"straight","length_m":1346.0,"cum_dist_m":5336.1,"time_s":20.4,"speed_kmh":251.4,"soc_mj":0.2,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":0.0,"is_harvesting":false},{"name":"130R/Casio Triangle","type":"corner","length_m":80.0,"cum_dist_m":5416.1,"time_s":1.718,"speed_kmh":83.9,"soc_mj":0.801,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":0.0,"is_harvesting":true},{"name":"Main straight (to start/finish)","type":"straight","length_m":356.5,"cum_dist_m":5772.6,"time_s":6.1,"speed_kmh":241.5,"soc_mj":0.2,"aero_mode":"x_mode","requested_mode":"x_mode","deploy_kw":350.0,"is_harvesting":false}],"baseline_segments":[{"cum_dist_m":802.1,"time_s":11.1,"speed_kmh":273.9,"soc_mj":2.64},{"cum_dist_m":882.1,"time_s":1.324,"speed_kmh":161.0,"soc_mj":2.64},{"cum_dist_m":1202.1,"time_s":5.15,"speed_kmh":257.1,"soc_mj":2.009},{"cum_dist_m":1282.1,"time_s":1.251,"speed_kmh":203.2,"soc_mj":2.009},{"cum_dist_m":1518.1,"time_s":3.65,"speed_kmh":255.4,"soc_mj":1.562},{"cum_dist_m":1598.1,"time_s":1.34,"speed_kmh":174.4,"soc_mj":1.562},{"cum_dist_m":2396.1,"time_s":11.45,"speed_kmh":271.0,"soc_mj":0.2},{"cum_dist_m":2476.1,"time_s":1.401,"speed_kmh":140.3,"soc_mj":0.2},{"cum_dist_m":2864.1,"time_s":6.75,"speed_kmh":239.3,"soc_mj":0.2},{"cum_dist_m":2944.1,"time_s":1.85,"speed_kmh":72.0,"soc_mj":0.848},{"cum_dist_m":3910.1,"time_s":15.1,"speed_kmh":251.4,"soc_mj":0.2},{"cum_dist_m":3990.1,"time_s":1.403,"speed_kmh":159.2,"soc_mj":0.2},{"cum_dist_m":5336.1,"time_s":20.4,"speed_kmh":251.4,"soc_mj":0.2},{"cum_dist_m":5416.1,"time_s":1.718,"speed_kmh":83.9,"soc_mj":0.801},{"cum_dist_m":5772.6,"time_s":6.3,"speed_kmh":247.5,"soc_mj":0.2}],"mc_optimal":{"mean":89.721,"std":0.602,"p10":88.98,"p90":90.491,"lap_times":[89.458,90.538,89.965,89.327,89.778,89.439,89.469,89.325,89.9,89.431,89.797,89.743,89.379,89.813,89.686,91.097,88.64,89.634,90.213,89.749,89.623,90.083,89.697,89.928,89.452,90.274,90.24,90.57,90.079,89.426,89.627,89.782,90.026,89.465,88.997,90.37,89.001,89.397,90.245,89.817,89.948,89.577,89.734,89.399,89.706,90.041,89.793,91.231,89.704,89.041,89.039,89.372,90.078,90.036,90.453,89.38,89.297,89.71,89.288,89.008,90.994,88.486,91.139,89.014,89.609,89.336,89.418,90.018,89.929,90.207,88.706,89.717,90.126,89.402,90.419,90.354,89.655,88.845,89.269,88.819,90.257,89.42,89.634,90.411,89.617,89.695,89.638,88.777,90.1,89.345,89.848,88.129,90.628,89.336,89.059,88.995,91.291,90.473,90.106,90.412,89.454,89.244,89.402,88.454,89.48,90.255,89.879,90.21,89.63,89.548,89.259,89.623,89.716,89.022,89.633,89.664,90.414,89.784,88.789,89.942,89.836,90.526,90.671,88.805,89.413,89.613,90.213,90.135,89.335,90.049,89.117,89.503,90.439,89.718,90.549,89.357,87.437,89.741,90.081,88.849,90.285,89.393,89.189,90.103,89.262,88.918,89.411,89.63,89.112,90.58,89.621,89.842,89.901,90.283,89.391,88.969,89.753,89.62,89.139,88.507,89.993,89.592,90.043,89.368,89.081,90.127,90.545,90.026,89.106,88.783,89.016,89.397,89.484,90.117,89.088,90.431,89.968,90.27,90.567,90.136,89.437,89.404,89.306,90.536,89.521,91.376,88.98,89.684,89.434,89.28,89.014,89.282,89.368,89.161,90.32,89.62,89.792,90.428,89.684,89.001,89.353,88.646,88.91,89.975,90.566,88.522,89.429,88.907,90.472,90.06,89.701,89.378,90.063,90.41,89.611,90.603,90.262,89.945,89.965,89.782,89.787,89.54,89.976,89.547,89.036,90.263,89.925,89.421,88.972,89.134,90.426,90.037,89.469,89.742,89.589,90.285,90.409,89.534,89.627,90.258,89.39,89.973,90.709,89.555,90.016,89.269,90.092,90.014,90.903,89.811,88.263,89.618,88.849,89.01,89.836,89.412,90.964,89.367,89.94,90.467,89.849,88.44,90.952,89.128,89.98,89.407,89.323,90.43,89.069,89.745,89.283,88.999,89.163,90.414,89.303,89.61,90.087,89.548,89.941,89.58,88.984,89.751,89.491,88.825,90.611,89.067,89.555,90.618,89.628,89.519,90.118,90.264,89.039,90.489,89.28,88.586,90.239,89.339,88.99,90.576,89.006,90.185,88.97,89.8,89.347,91.242,90.395,89.347,89.262,89.863,90.029,89.894,89.185,88.4,90.468,88.837,89.229,90.549,89.698,89.903,89.639,89.266,90.08,89.676,89.019,90.093,89.607,89.826,89.342,91.07,90.63,90.113,88.807,90.423,90.139,88.707,90.191,89.935,89.24,89.014,89.176,88.653,89.076,89.606,91.293,88.911,89.439,89.382,90.072,89.296,89.782,89.016,89.414,89.863,87.97,88.579,90.247,89.434,89.257,89.441,89.292,89.07,89.76,89.926,89.702,90.135,90.142,89.132,90.411,90.752,89.94,89.942,89.85,90.112,89.383,89.132,90.087,89.748,90.456,89.69,89.756,90.223,88.999,88.996,90.119,89.7,90.086,90.442,90.589,90.633,88.914,89.261,89.767,88.707,88.953,89.371,89.082,90.684,90.062,90.2,89.411,89.419,89.978,90.251,89.089,89.292,89.363,89.737,89.353,89.525,89.43,89.697,90.264,89.251,89.81,90.433,89.348,90.583,90.24,89.546,88.725,89.361,89.346,90.884,90.693,89.266,89.456,89.417,89.3,90.588,91.111,89.331,89.853,88.864,88.964,90.859,89.771,89.811,90.225,89.234,89.262,89.834,88.83,89.767,88.463,90.146,89.819,90.514,90.744,90.467,89.014,88.991,90.922,90.415,89.293,88.412,90.159,89.358,89.136,88.686,90.022,90.654,88.767,89.084,90.109,89.55,89.913,90.087,89.614,90.818,90.079,89.124,89.856,89.549,90.084,89.164,90.132,89.569,88.918,88.928,89.855,90.155,90.634,90.074,89.807,88.96,89.712,89.697,89.828,91.216,89.776,89.988,89.749,89.965,88.414,89.848,89.633,89.748,88.821,89.419,89.354,89.358,89.192,90.957,89.267,89.005,89.973,89.894,89.803,90.355,90.711,89.452,89.94,89.344,89.497,89.852,90.625,89.523,90.919,89.759,90.668,90.887,89.597,90.482,90.544,89.711,89.324,91.056,89.087,89.599,88.765,89.057,89.323,89.452,89.761,90.13,90.342,89.479,89.71,90.26,90.152,89.633,90.516,90.817,89.246,89.965,89.45,89.208,89.811,90.299,89.55,90.103,90.709,90.598,89.461,90.065,88.986,90.01,89.856,90.401,89.584,89.819,89.033,89.599,89.554,89.281,90.012,89.982,90.308,88.925,90.035,89.836,90.113,89.632,90.682,89.564,89.675,91.389,90.384,90.199,88.995,88.91,88.899,88.99,90.264,88.443,89.343,89.624,89.35,89.053,91.605,91.409,90.156,90.466,89.711,89.426,89.373,90.038,89.991,88.913,89.841,90.449,89.026,89.814,90.144,89.706,89.964,89.426,89.07,89.247,89.25,89.174,90.142,89.35,88.698,90.948,90.542,88.788,90.409,90.871,88.958,89.836,89.581,89.731,89.588,90.314,89.405,89.418,90.193,89.674,90.089,89.786,89.707,89.348,89.008,89.767,89.724,91.474,89.3,90.163,90.934,88.915,90.079,89.723,90.239,90.241,90.027,90.884,89.323,89.773,89.805,89.819,90.006,90.947,89.986,89.483,89.778,88.274,90.034,89.855,89.777,90.737,89.448,90.041,89.432,88.914,89.526,90.354,88.835,90.117,90.253,89.421,89.363,88.707,89.243,89.333,89.345,88.529,90.139,90.116,89.011,90.294,89.328,90.275,89.164,91.914,90.102,89.658,90.195,89.967,90.259,89.687,89.047,89.675,88.512,90.19,89.709,90.145,89.215,90.787,89.858,91.667,90.802,89.564,91.313,88.415,89.428,89.698,89.524,89.454,89.85,89.066,89.438,89.095,89.466,89.724,90.162,90.55,90.834,89.482,90.439,89.335,90.259,90.101,89.229,90.219,89.471,88.537,90.126,89.767,90.555,89.194,89.365,88.631,90.07,89.001,89.656,89.493,89.288,90.084,88.63,89.74,89.722,89.847,89.856,89.847,90.708,89.273,89.304,89.177,89.349,89.215,90.84,89.472,90.196,90.204,89.576,89.253,90.2,89.304,89.762,89.835,90.018,89.906,89.547,90.423,88.739,90.473,90.158,90.616,89.13,88.83,89.316,89.617,89.824,88.933,89.4,90.866,89.653,89.019,90.607,89.329,90.664,89.37,89.592,90.848,89.23,89.807,90.8,89.811,89.457,89.437,89.907,89.481,90.623,89.81,90.098,88.016,90.423,89.372,89.276,89.696,89.819,88.758,89.603,89.249,90.598,88.708,88.917,90.824,89.4,90.473,89.745,90.144,89.711,88.326,89.408,89.352,90.539,89.284,89.581,89.717,90.619,90.134,88.982,89.045,90.206,89.985,89.374,89.784,90.125,89.394,89.631,89.983,89.409,88.68,89.267,90.188,89.692,89.253,89.901,89.678,90.779,89.471,91.31,89.629,88.935,90.017,89.642,89.186,90.097,89.356,89.19,89.131,89.706,90.277,90.391,89.413,88.98,89.301,89.822,89.695,90.462,88.957,90.443,89.273,89.057,90.47,89.616,89.14,89.356,89.863,90.761,89.794,89.925,90.002,89.407,89.76,89.297,89.723,88.796,88.886,90.47,88.69,89.008,88.633,89.014,90.444,88.913,90.074,88.974,89.075,89.078,89.03,90.041,90.082,89.718,90.142,89.691,90.128,89.758,90.634,89.627,89.999,89.012,89.074,89.901,88.673,89.639,88.779,88.769,88.87,90.243,89.751,88.971,90.587,89.755,89.578,89.518,90.024,89.739,90.453,90.242,90.449,90.037,89.099,88.56,90.267,89.812,90.073,90.411,89.032,89.969,90.231,90.301,89.955,89.115,89.131,88.4,90.062,90.147,90.119,89.321,89.7,90.082,89.151,89.529,88.832,90.985,89.685,89.271,89.908,90.939,89.304,89.857,89.751,89.336,87.958,90.179,90.551,90.115,89.56,90.493,89.603,88.856,90.434,89.488,88.961,89.761,89.916,89.819,89.72,90.141,88.266,89.359,89.784,89.174,89.301,90.511,90.508,89.007,89.99,89.836,89.802,90.859,89.824,90.315,90.106,90.399,89.903,89.981,90.164,90.038,89.833,89.823,89.975,89.941,90.023,89.607,89.763,89.377,89.352,89.982,89.729,88.353,89.146,89.833,90.495,88.61,89.452,89.603,89.229,89.971,89.631,89.979,89.323,90.085,89.264,90.393,90.853,89.742,89.738,88.915,89.753,89.675,89.323,90.569,89.81,90.088,88.991,90.624,90.04,89.263,89.979,90.67,89.753,89.11,90.143,89.369,90.479,89.428,90.06,89.587,88.487,89.352,89.48,90.17,90.397,89.687,89.776,89.768,89.631,90.193,90.096,89.871,90.454,91.279,89.636,89.276,88.962,89.561,89.988,90.09,89.592,90.849,89.107,89.249,89.901,89.198,89.725,89.375,90.539,89.456,89.772,90.365,88.98,89.017,90.626,89.984,90.122,89.35,89.364,89.695,90.286,89.219,89.683,89.977,90.293,89.04,90.267,89.631,90.932,89.611,89.972,89.613,89.057,89.597,89.787,90.259,90.176,88.783,90.442,88.691,89.523,88.45,89.006,90.921,89.229,89.561,89.072,89.835,90.262,89.531,90.265,89.206,89.858,89.041,89.612,89.29,89.99,89.65,89.407,89.699,88.924,89.647,89.45,89.723,89.327,90.207,89.608,90.102,89.968,89.617,89.178,90.049,89.694,89.057,88.472,88.922,90.656,88.257,90.115,90.49,89.397,89.834,89.676,88.824,90.003,89.755,90.291,90.623,90.429,88.923,89.698,89.824,89.335,89.977,89.806,89.642,88.892,89.18,88.436,89.538,89.746,88.913,89.327,89.417,89.934,90.888,89.927,89.814,89.871,90.214,89.571,89.784,88.734,89.614,89.82,88.699,88.941,89.793,89.633,90.471,89.736,89.57,89.447,90.491,90.613,90.143,90.264,90.154,90.901,89.837,90.404,89.697,89.623,89.375,89.175,90.554,88.671,89.099,89.978,89.196,89.992,89.221,90.25,90.362,88.919,89.009,90.272,89.294,90.095,89.753,89.85,89.421,89.253,89.298,89.803,89.855,89.294,89.475,89.363,89.745,89.815,89.461,88.707,88.786,90.259,89.959,91.451,90.137,89.293,89.789,90.216,89.845,89.908,89.012,89.459,89.642,90.152,90.65,89.607,89.758,88.428,90.454,90.119,90.098,89.742,89.463,89.632,90.088,89.674,89.923,90.104,88.564,89.929,89.846,89.326,89.456,89.834,89.311,90.139,88.704,90.268,88.652,89.482,89.124,90.421,90.052,89.078,89.748,89.619,88.512,89.921,90.158,90.104,90.476,89.442,89.662,89.299,89.686,89.431,90.245,89.576,88.971,89.453,89.116,89.56,90.958,89.716,89.917,90.453,89.015,89.131,90.091,89.608,90.143,90.284,90.447,89.862,89.901,89.278,90.362,88.273,90.771,89.494,89.043,89.201,89.356,89.834,90.154,90.526,90.072,89.328,89.237,90.452,89.853,89.884,90.083,89.194,89.749,89.608,90.635,88.504,90.131,88.883,89.136,90.056,90.399,89.725,89.385,89.18,90.114,90.163,90.271,90.561,90.343,89.95,89.618,89.717,89.918,89.952,88.345,89.283,89.854,90.553,89.793,89.898,89.742,90.489,89.721,89.454,90.141,88.964,89.478,88.494,89.134,90.543,90.001,89.195,90.122,89.474,90.797,90.154,89.27,89.83,88.638,89.927,89.348,89.058,89.536,90.295,90.404,89.711,88.984,88.499,89.077,90.598,88.978,89.753,89.725,89.23,89.758,89.604,90.129,88.346,88.992,88.776,89.942,89.552,89.269,89.618,89.801,90.481,89.697,90.258,88.82,89.385,89.291,89.708,89.628,90.531,89.951,89.931,90.201,89.492,89.929,89.116,89.794,90.651,89.273,89.694,91.062,89.714,90.311,89.437,90.25,89.179,89.753,90.516,89.621,90.376,89.645,90.097,89.246,90.4,89.94,89.362,89.601,90.033,90.602,90.039,89.993,91.081,89.171,88.861,90.265,90.138,90.149,89.258,90.107,89.01,90.748,91.3,88.847,90.271,89.83,90.566,90.123,89.551,90.001,90.023,89.982,88.846,90.009,89.363,89.231,89.874,89.841,90.28,89.415,89.658,89.308,89.7,89.828,91.167,90.288,89.27,89.138,90.603,90.275,90.56,89.826,90.6,89.823,88.941,90.531,90.167,89.705,89.478,90.929,89.854,89.336,89.644,88.006,89.018,89.933,88.244,90.581,89.316,89.858,90.097,89.524,90.869,90.026,90.144,90.114,89.951,90.453,91.046]},"mc_baseline":{"mean":90.207,"std":0.581,"p10":89.449,"p90":90.899,"lap_times":[90.561,91.143,90.26,89.784,90.616,90.799,90.484,90.411,90.679,90.657,90.429,90.191,89.47,91.7,90.185,90.437,90.31,90.156,89.773,90.069,89.507,90.359,89.554,89.563,89.012,91.297,89.732,89.76,90.989,90.482,90.527,90.199,90.842,90.656,90.55,90.716,89.764,90.75,89.098,90.191,90.472,90.62,89.99,89.796,90.971,91.105,90.7,90.128,90.42,90.329,89.737,89.926,89.322,90.554,91.465,90.984,91.153,90.677,89.108,90.446,89.979,89.892,90.792,90.195,89.984,89.898,91.172,90.607,90.979,90.822,89.896,89.935,89.324,89.104,89.642,89.456,90.132,90.381,90.097,90.463,90.01,91.058,90.585,89.762,90.372,89.729,90.762,90.44,89.33,89.27,91.001,89.857,89.437,90.639,91.267,89.931,90.476,89.538,90.79,91.569,90.675,90.969,90.571,90.393,89.516,90.182,89.84,90.259,89.319,91.338,90.774,90.822,90.226,90.704,90.888,88.767,90.489,89.798,89.275,90.485,89.39,90.169,90.866,90.433,89.785,89.903,90.073,90.48,90.552,90.32,90.824,90.917,90.512,90.65,90.024,90.112,89.59,90.637,90.843,90.488,89.366,91.76,90.183,89.876,89.606,89.1,89.533,90.104,90.553,89.627,90.533,90.759,90.13,90.034,89.184,90.41,90.238,90.639,90.427,89.403,89.435,90.776,90.786,90.89,89.901,90.859,89.731,90.157,89.748,90.397,91.049,90.47,90.567,90.446,90.192,90.047,91.175,90.147,90.735,90.791,90.515,90.454,89.84,89.296,90.307,90.185,91.113,90.171,90.626,90.828,90.343,90.883,89.6,90.666,90.491,90.436,90.673,90.091,90.375,90.301,89.042,90.769,90.406,90.767,90.101,89.013,90.663,90.378,90.117,91.409,90.219,90.18,90.015,90.096,88.489,89.961,90.337,90.926,90.156,89.387,88.78,90.501,90.003,90.403,90.049,89.547,89.769,90.509,90.123,90.578,89.75,90.474,90.755,90.238,90.586,90.702,91.68,90.762,89.935,89.985,90.176,89.913,90.419,90.576,90.191,90.599,89.434,90.268,89.973,89.719,90.491,90.139,90.924,90.097,89.873,90.359,89.406,90.353,89.09,90.52,90.619,90.206,89.164,90.88,90.182,90.311,88.974,89.829,90.889,90.1,90.575,89.972,90.193,89.334,90.088,90.097,90.893,89.592,89.825,90.314,90.36,89.781,89.682,90.281,90.228,90.536,89.664,91.029,91.06,90.495,90.398,90.199,90.267,90.541,89.967,89.809,90.299,89.443,90.171,91.675,90.235,90.11,91.739,90.263,90.544,90.686,89.787,90.243,89.619,90.192,91.135,90.841,89.469,90.695,90.68,90.462,91.129,89.864,89.745,90.466,90.735,89.883,90.464,89.826,90.17,90.098,90.794,90.074,89.907,90.402,90.325,90.447,90.121,90.21,89.739,89.606,91.298,89.625,90.889,89.633,90.753,90.339,90.59,88.821,89.819,90.097,90.116,90.821,90.26,90.118,89.407,91.817,90.53,89.03,90.174,89.487,90.523,90.466,90.587,90.531,90.038,89.839,92.229,90.512,90.704,90.374,90.108,90.924,90.799,89.73,90.85,91.378,90.119,90.1,90.59,89.541,90.594,89.494,90.234,89.908,89.864,90.492,90.039,90.3,91.027,89.764,90.79,90.847,89.314,89.244,90.099,90.38,89.762,89.56,90.104,89.462,90.275,91.432,90.604,89.756,89.747,89.749,90.175,90.03,91.466,90.672,90.097,90.422,90.042,90.316,89.829,90.17,89.726,89.261,89.306,91.542,90.557,90.384,89.814,91.094,89.997,90.574,89.836,90.196,90.913,90.243,91.117,89.454,89.814,89.845,89.885,89.812,90.316,89.134,90.835,89.869,90.608,89.419,89.073,88.601,90.728,90.755,90.955,90.672,89.738,89.753,90.884,90.165,89.42,90.194,90.665,90.043,90.158,90.563,90.787,89.977,91.046,89.091,89.98,90.499,90.481,89.967,89.802,90.479,90.181,90.765,90.03,90.655,89.329,89.99,90.514,89.251,90.086,91.211,91.431,90.09,91.375,89.318,89.277,90.335,90.549,91.248,91.149,90.887,89.737,89.585,90.103,88.986,89.313,90.052,89.428,90.276,90.634,90.029,89.625,89.981,89.344,90.556,89.319,89.76,91.145,89.652,90.761,90.232,91.275,90.076,90.175,90.526,89.823,90.188,89.764,90.943,90.092,90.901,89.096,90.471,89.138,90.62,91.039,91.219,90.207,89.536,89.81,90.423,89.475,90.476,90.121,91.013,90.573,90.501,90.342,90.456,90.404,89.577,90.251,90.843,91.204,90.218,90.042,90.351,90.482,90.45,90.261,90.234,90.346,91.821,89.709,89.815,90.919,90.767,89.966,89.815,90.719,90.737,89.904,89.884,90.057,90.179,89.418,91.008,89.991,89.525,90.349,89.469,89.629,90.675,90.538,90.631,89.789,90.201,90.201,91.209,91.042,90.47,89.798,90.094,90.788,90.19,89.803,90.172,90.456,91.489,90.185,90.28,90.467,91.006,91.128,90.167,90.349,90.04,90.329,89.884,89.881,90.597,90.207,89.285,89.907,89.22,89.906,91.375,89.252,90.197,90.543,90.38,89.877,91.156,90.226,90.096,90.111,90.366,91.353,90.429,89.651,89.421,90.182,90.811,90.402,90.397,89.906,90.179,89.246,91.036,89.668,89.853,90.267,90.05,90.096,91.631,90.027,89.482,89.904,88.65,90.973,90.538,89.773,90.633,90.764,90.277,89.436,90.883,91.445,90.052,90.321,89.834,89.878,90.644,89.783,89.936,90.24,90.856,91.052,90.776,91.11,91.353,90.471,89.32,89.45,90.174,89.234,90.432,90.561,90.78,89.642,88.6,90.275,90.52,89.449,90.127,90.171,89.784,90.195,90.375,89.462,89.823,90.605,89.964,88.768,90.499,91.232,90.527,90.549,89.814,90.643,90.595,90.749,89.917,89.434,90.638,89.815,90.275,90.563,90.905,89.967,90.181,90.703,90.023,89.681,90.185,90.541,90.064,90.456,90.044,89.249,90.327,88.718,89.45,89.596,89.59,90.339,89.876,90.498,88.723,90.935,89.665,90.752,90.804,89.824,89.408,89.102,90.209,90.022,90.112,89.185,90.174,90.438,90.638,90.767,91.129,89.343,90.798,90.182,90.739,90.529,89.039,91.052,90.267,90.233,91.027,90.049,90.328,90.083,89.819,89.393,89.748,90.601,90.413,90.861,90.261,89.533,89.898,90.418,89.582,89.908,90.826,90.899,90.643,90.792,90.249,90.261,90.194,90.851,89.474,89.592,90.83,89.476,90.47,90.872,90.538,89.735,89.605,91.117,91.753,89.89,88.913,90.675,90.264,89.694,90.086,89.931,91.358,89.458,90.629,90.16,89.673,89.763,90.624,89.739,89.62,89.892,89.997,91.142,90.982,90.832,91.1,88.933,90.404,90.224,89.865,90.188,90.602,90.105,90.331,90.026,90.399,90.141,90.197,89.289,89.387,89.651,91.465,90.315,89.881,90.065,89.469,90.151,89.142,90.985,90.235,89.965,90.832,90.405,90.075,89.759,89.987,90.563,89.315,90.532,89.911,90.073,89.825,90.184,90.54,89.881,90.894,90.761,89.579,90.819,90.766,89.934,90.411,89.231,90.562,88.837,90.182,90.467,89.329,90.444,89.857,90.134,90.437,89.775,90.767,90.538,90.634,89.61,89.618,90.718,90.736,90.06,90.05,89.527,90.801,90.53,89.799,89.988,90.826,90.125,90.01,90.25,90.842,89.293,91.185,89.886,89.331,89.387,88.74,89.578,89.166,89.772,90.694,90.482,89.749,90.293,90.674,90.762,89.935,90.397,89.803,90.766,90.467,90.714,89.526,90.251,90.064,89.864,89.298,89.488,90.908,90.541,89.057,89.75,89.872,89.409,90.393,89.206,90.039,90.044,91.137,90.576,90.315,90.4,90.47,90.852,89.301,90.039,89.908,89.845,90.206,89.588,90.109,89.401,89.212,90.615,90.178,90.04,90.399,89.163,90.347,90.653,89.798,90.318,89.6,90.03,90.352,90.551,89.826,90.489,91.043,90.454,90.124,90.05,89.416,90.764,90.037,89.775,90.277,90.768,90.235,90.395,89.698,90.066,90.603,89.401,90.475,89.377,91.632,89.255,89.891,90.441,90.255,90.198,89.897,90.601,90.904,90.117,89.743,90.197,90.116,89.997,90.839,90.386,90.522,90.908,90.216,90.636,90.161,89.4,91.368,90.214,90.381,90.189,89.897,90.164,91.379,90.477,89.1,89.523,91.325,89.765,89.315,89.817,89.426,91.126,91.134,90.859,89.778,90.183,90.917,89.883,89.74,89.749,89.74,89.503,89.688,89.776,90.855,90.218,90.287,89.724,90.561,91.925,89.784,89.664,90.47,89.705,90.043,90.675,90.054,90.407,90.462,90.48,89.56,90.797,88.821,88.378,90.19,90.341,91.33,89.825,90.413,90.747,91.043,88.909,90.403,89.474,90.734,89.935,89.472,90.63,89.768,90.201,89.736,89.581,89.946,91.04,91.214,89.816,91.52,90.113,90.557,90.101,90.808,90.246,89.756,90.011,91.298,89.465,90.398,89.916,90.107,90.882,89.522,89.602,89.617,89.371,90.483,89.989,90.419,90.326,91.341,90.137,90.093,89.123,90.532,89.962,90.207,90.55,90.79,90.813,91.527,91.184,89.733,90.562,89.126,90.907,89.316,90.038,91.256,90.734,90.019,89.642,89.753,90.488,90.845,90.119,89.937,91.075,90.517,90.629,90.194,90.807,89.818,90.829,90.473,90.622,90.324,89.179,89.991,89.531,89.295,89.835,90.791,90.446,90.209,89.561,89.811,89.89,90.06,90.536,89.654,90.53,89.98,90.672,89.893,90.07,90.5,89.787,89.789,90.67,91.125,90.365,90.0,90.267,91.412,89.999,90.234,90.333,89.84,90.816,90.797,89.608,89.402,89.476,90.039,89.904,90.18,90.374,90.253,89.907,91.166,89.802,90.377,91.191,89.546,90.499,90.095,89.579,90.769,90.238,90.888,90.194,90.239,90.428,90.275,89.896,90.413,89.398,90.848,90.466,90.318,91.268,91.596,89.739,89.192,90.464,89.987,90.179,90.149,90.24,90.032,89.772,90.531,91.706,90.511,89.748,90.078,89.576,90.038,89.7,89.753,90.188,90.364,89.398,90.772,90.555,90.229,90.389,90.03,89.899,91.056,90.208,90.215,90.468,90.083,89.492,89.321,91.176,89.566,89.754,90.162,89.791,90.122,90.575,90.511,91.33,90.511,89.97,89.662,90.24,90.458,90.805,89.526,90.767,89.752,89.426,89.624,90.378,90.174,89.182,90.455,91.218,90.044,89.579,90.614,90.144,89.8,90.249,89.104,90.454,90.251,90.408,90.517,90.527,89.654,90.337,90.338,88.954,90.563,90.263,90.666,88.967,90.52,91.246,89.602,89.74,89.47,89.396,90.184,89.618,90.828,90.4,90.835,91.624,90.749,90.353,90.423,90.633,90.023,89.392,90.857,89.695,90.911,90.878,91.355,89.278,90.443,90.715,91.458,91.069,90.548,89.237,89.694,89.447,89.614,89.454,90.128,89.6,89.47,90.465,89.594,90.68,89.616,90.247,89.757,90.274,90.842,90.408,88.935,90.241,89.598,89.94,89.886,88.702,89.606,88.636,89.487,89.498,90.199,91.195,89.545,90.327,90.781,91.115,90.862,90.194,90.614,90.516,90.265,90.766,90.395,90.398,89.481,89.892,89.235,90.831,90.605,90.477,89.842,89.745,90.044,90.324,90.526,89.851,89.883,90.19,89.429,89.876,89.728,89.389,88.894,89.892,90.613,89.898,90.477,90.2,90.051,90.401,90.846,90.681,90.624,90.123,90.679,89.182,90.825,90.808,91.2,90.499,90.542,90.48,89.61,91.325,90.556,89.349,89.894,90.168,90.054,91.93,89.747,90.081,89.683,90.561,91.131,89.231,90.543,90.347,89.045,88.983,90.082,89.227,89.596,90.248,90.269,89.889,90.714,89.349,89.676,90.764,89.657,90.175,90.395,90.467,89.755,91.221,90.458,90.866,89.555,89.978,89.707,90.274,90.515,89.515,90.222,90.511,90.534,90.823,89.643,90.884,90.798,90.37,90.311,89.899,90.062,90.504,90.813,90.452,89.911,89.898,89.557,90.514,90.767,90.18,90.2,90.049,89.281,90.046,90.787,90.4,90.065,91.541,89.945,89.669,89.854,89.422,89.645,90.508,90.068,90.326,90.084,90.783,90.974,90.462,90.228,89.545,90.766,89.812,90.11,89.674,89.883,91.854,90.03,89.496,89.373,90.248,89.882,89.756,89.913,90.253,89.604,90.848,89.846,91.114,89.92,90.103,90.734,90.24,89.498,91.048,90.688,90.187,89.604,90.179,89.709,90.046,90.212,90.034,90.4,90.03,90.695,89.612,90.1,90.877,89.852,89.929,90.369,90.614,89.805,89.565,89.188,91.462,89.67,90.537,90.831,89.95,90.398,91.869,91.137,89.633,91.208,90.049,90.054]}};
+
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#A69C8D';
+
+const ACCENT = '#C9A876';
+const FAINT = '#6E655A';
+const RULE = '#332C25';
+
+function fmtS(x){ return x.toFixed(2) + 's'; }
+function fmtMJ(x){ return x.toFixed(1) + ' MJ'; }
+
+// ---------- Hero stats ----------
+document.getElementById('statGain').innerHTML = '+' + DATA.gain_s.toFixed(2) + '<small>s</small>';
+document.getElementById('statOptimal').innerHTML = DATA.lap_time_optimal.toFixed(2) + '<small>s</small>';
+document.getElementById('statEnergy').innerHTML = DATA.energy_deployed_mj.toFixed(1) + '<small>/' + DATA.deploy_cap_mj.toFixed(1) + ' MJ</small>';
+
+// ---------- Hero trace (animated speed line) ----------
+(function(){
+  const svg = document.getElementById('heroTrace');
+  const w = 1180, h = 500;
+  const speeds = DATA.segments.map(s => s.speed_kmh);
+  const maxS = Math.max(...speeds), minS = Math.min(...speeds);
+  const pts = speeds.map((s,i) => {
+    const x = (i/(speeds.length-1)) * w;
+    const y = h - 60 - ((s - minS)/(maxS-minS)) * (h - 160);
+    return [x,y];
+  });
+  let d = 'M ' + pts[0][0] + ' ' + pts[0][1];
+  for(let i=1;i<pts.length;i++){
+    const [px,py] = pts[i-1], [cx,cy] = pts[i];
+    const mx = (px+cx)/2;
+    d += ` C ${mx} ${py}, ${mx} ${cy}, ${cx} ${cy}`;
+  }
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d', d);
+  path.setAttribute('fill','none');
+  path.setAttribute('stroke', ACCENT);
+  path.setAttribute('stroke-width','1.5');
+  path.setAttribute('opacity','0.7');
+  svg.appendChild(path);
+
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = len;
+  path.style.strokeDashoffset = len;
+  path.getBoundingClientRect();
+  path.style.transition = 'stroke-dashoffset 2.4s cubic-bezier(.2,.7,.3,1)';
+  requestAnimationFrame(()=> path.style.strokeDashoffset = 0);
+
+  // faint fill under the curve
+  const fillPath = document.createElementNS('http://www.w3.org/2000/svg','path');
+  fillPath.setAttribute('d', d + ` L ${w} ${h} L 0 ${h} Z`);
+  fillPath.setAttribute('fill', ACCENT);
+  fillPath.setAttribute('opacity', '0.04');
+  svg.insertBefore(fillPath, path);
+})();
+
+// ---------- Segment strip ----------
+(function(){
+  const strip = document.getElementById('segStrip');
+  DATA.segments.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'seg-card';
+    const dotClass = s.is_harvesting ? 'harvest' : (s.aero_mode === 'x_mode' ? 'x' : 'z');
+    const tag = s.is_harvesting ? 'Harvesting' : (s.deploy_kw > 0 ? 'Deploy ' + Math.round(s.deploy_kw) + 'kW' : '');
+    el.innerHTML = `
+      <div class="seg-idx">${String(i+1).padStart(2,'0')} · ${s.type}</div>
+      <div class="seg-name">${s.name}</div>
+      <div class="seg-mode"><span class="dot ${dotClass}"></span>${s.aero_mode.replace('_',' ')}</div>
+      <div class="seg-speed">${Math.round(s.speed_kmh)}<small> km/h</small></div>
+      <div class="seg-tag show">${tag}</div>
+    `;
+    strip.appendChild(el);
+  });
+})();
+
+// ---------- Chart helpers ----------
+const gridOpts = { color: RULE, drawTicks:false };
+const distLabels = DATA.segments.map(s => Math.round(s.cum_dist_m));
+
+function lineChart(ctx, labels, optData, baseData, yLabel){
+  return new Chart(ctx, {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        { label:'Optimal', data: optData, borderColor: ACCENT, backgroundColor:'transparent', borderWidth:2, tension:0.35, pointRadius:0 },
+        { label:'Baseline', data: baseData, borderColor: FAINT, backgroundColor:'transparent', borderWidth:1.5, borderDash:[3,3], tension:0.35, pointRadius:0 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:true, aspectRatio: 3.2,
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#1D1916', borderColor: RULE, borderWidth:1, titleColor:'#F4EFE6', bodyColor:'#A69C8D' } },
+      scales:{
+        x:{ grid: gridOpts, ticks:{ maxTicksLimit:6, callback:(v,i)=> (distLabels[i]/1000).toFixed(1)+'km' } },
+        y:{ grid: gridOpts, title:{ display:true, text:yLabel, color:'#6E655A' } }
+      }
+    }
+  });
+}
+
+lineChart(document.getElementById('speedChart'),
+  distLabels,
+  DATA.segments.map(s=>s.speed_kmh),
+  DATA.baseline_segments.map(s=>s.speed_kmh),
+  'km/h');
+
+lineChart(document.getElementById('socChart'),
+  distLabels,
+  DATA.segments.map(s=>s.soc_mj),
+  DATA.baseline_segments.map(s=>s.soc_mj),
+  'MJ');
+
+// ---------- Monte Carlo histograms ----------
+function histogram(values, nbins){
+  const min = Math.min(...values), max = Math.max(...values);
+  const width = (max-min)/nbins;
+  const bins = new Array(nbins).fill(0);
+  values.forEach(v=>{
+    let idx = Math.floor((v-min)/width);
+    if(idx>=nbins) idx = nbins-1;
+    if(idx<0) idx = 0;
+    bins[idx]++;
+  });
+  const labels = bins.map((_,i)=> (min + i*width).toFixed(2));
+  return {labels, bins};
+}
+
+function mcChart(ctx, values, color){
+  const {labels, bins} = histogram(values, 24);
+  return new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ data: bins, backgroundColor: color, borderWidth:0, barPercentage:1, categoryPercentage:1 }] },
+    options:{
+      responsive:true, maintainAspectRatio:true, aspectRatio: 1.7,
+      plugins:{ legend:{display:false}, tooltip:{enabled:false} },
+      scales:{
+        x:{ grid:{display:false}, ticks:{ maxTicksLimit:5, callback:(v,i)=> i%4===0? labels[i]+'s':'' } },
+        y:{ display:false, grid:{display:false} }
+      }
+    }
+  });
+}
+
+mcChart(document.getElementById('mcOptChart'), DATA.mc_optimal.lap_times, 'rgba(201,168,118,0.55)');
+mcChart(document.getElementById('mcBaseChart'), DATA.mc_baseline.lap_times, 'rgba(110,101,90,0.55)');
+
+document.getElementById('mcOptMean').textContent = fmtS(DATA.mc_optimal.mean);
+document.getElementById('mcOptStd').textContent = '±' + DATA.mc_optimal.std.toFixed(2) + 's';
+document.getElementById('mcOptRange').textContent = fmtS(DATA.mc_optimal.p10) + ' – ' + fmtS(DATA.mc_optimal.p90);
+
+document.getElementById('mcBaseMean').textContent = fmtS(DATA.mc_baseline.mean);
+document.getElementById('mcBaseStd').textContent = '±' + DATA.mc_baseline.std.toFixed(2) + 's';
+document.getElementById('mcBaseRange').textContent = fmtS(DATA.mc_baseline.p10) + ' – ' + fmtS(DATA.mc_baseline.p90);
+</script>
+
+</body>
+</html>
