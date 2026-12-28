@@ -57,6 +57,15 @@ def _fuel_flow_cap_at_rpm(rpm: float, fuel_regs: dict) -> float:
     return cap
 
 
+def _require_aligned(a: list, b: list, name_a: str, name_b: str) -> None:
+    """Paired traces are zipped step-by-step; a length mismatch would
+    silently skip the tail of the longer one, so refuse to certify it."""
+    if len(a) != len(b):
+        raise IllegalLapError(
+            f"cannot audit: {name_a} has {len(a)} steps but {name_b} has {len(b)}"
+        )
+
+
 def audit_lap(trace: LapAuditTrace, regs: dict[str, Any] | None = None) -> None:
     """
     Raises IllegalLapError on the FIRST violation found, with the exact
@@ -102,6 +111,7 @@ def audit_lap(trace: LapAuditTrace, regs: dict[str, Any] | None = None) -> None:
             )
 
     # --- fuel flow, RPM-scheduled ---
+    _require_aligned(trace.fuel_flow_mj_h_trace, trace.rpm_trace, "fuel_flow_mj_h_trace", "rpm_trace")
     for i, (flow, rpm) in enumerate(zip(trace.fuel_flow_mj_h_trace, trace.rpm_trace)):
         allowed = _fuel_flow_cap_at_rpm(rpm, fuel_regs)
         if flow > allowed + 1e-6:
@@ -111,6 +121,8 @@ def audit_lap(trace: LapAuditTrace, regs: dict[str, Any] | None = None) -> None:
             )
 
     # --- X-mode only in legal zones ---
+    _require_aligned(trace.x_mode_active_trace, trace.x_mode_legal_trace,
+                     "x_mode_active_trace", "x_mode_legal_trace")
     for i, (active, legal) in enumerate(zip(trace.x_mode_active_trace, trace.x_mode_legal_trace)):
         if active and not legal:
             raise IllegalLapError(

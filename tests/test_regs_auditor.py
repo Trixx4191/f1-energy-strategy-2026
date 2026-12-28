@@ -120,3 +120,23 @@ def test_regs_yaml_has_all_required_keys(regs):
     assert "ers" in regs and "mgu_k_torque_cap_nm" in regs["ers"]
     assert "fuel" in regs and "rpm_schedule" in regs["fuel"]
     assert "aero" in regs
+
+
+def test_misaligned_x_mode_traces_rejected(regs):
+    """An X-mode violation hidden past the end of a shorter legal-zone
+    trace must not be silently dropped by zip()."""
+    trace = _legal_trace()
+    trace.x_mode_active_trace = [False, True]
+    trace.x_mode_legal_trace = [True]
+    with pytest.raises(IllegalLapError) as exc:
+        audit_lap(trace, regs)
+    assert "x_mode_legal_trace" in str(exc.value)
+
+
+def test_misaligned_fuel_flow_and_rpm_traces_rejected(regs):
+    trace = _legal_trace()
+    trace.fuel_flow_mj_h_trace = [2500.0, 9999.0]
+    trace.rpm_trace = [12000.0]
+    with pytest.raises(IllegalLapError) as exc:
+        audit_lap(trace, regs)
+    assert "rpm_trace" in str(exc.value)
