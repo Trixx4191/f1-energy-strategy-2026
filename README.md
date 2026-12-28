@@ -114,7 +114,7 @@ src/
 data/tracks/                   # Real-telemetry-derived track assets (JSON)
 scripts/
 └── extract_track_from_telemetry.py  # Reproducible extraction from TracingInsights/2026 telemetry
-tests/                          # 34 tests: battery, lap sim, plant, driver, regs auditor, correlation, real-lap-time calibration
+tests/                          # 54 tests: battery, lap sim, plant, driver, regs auditor, correlation, real-lap-time calibration
 docs/
 ├── model_notes.md             # Original model writeup: physics, DP design, assumptions
 ├── decisions.md                # Real engineering decisions and the bug found & fixed
