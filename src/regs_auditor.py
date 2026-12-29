@@ -49,11 +49,12 @@ class LapAuditTrace:
 
 
 def _fuel_flow_cap_at_rpm(rpm: float, fuel_regs: dict) -> float:
-    """RPM-scheduled fuel-flow cap: below rpm_threshold, cap derates linearly."""
+    """RPM-scheduled fuel-flow cap: below rpm_threshold, cap derates linearly
+    (down to zero at 0 RPM -- a non-positive RPM must never unlock the full cap)."""
     cap = fuel_regs["max_flow_mj_per_h"]
     threshold = fuel_regs["rpm_schedule"]["rpm_threshold"]
-    if rpm < threshold and rpm > 0:
-        return cap * (rpm / threshold)
+    if rpm < threshold:
+        return cap * (max(rpm, 0.0) / threshold)
     return cap
 
 

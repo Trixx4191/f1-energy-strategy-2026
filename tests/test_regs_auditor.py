@@ -98,6 +98,19 @@ def test_fuel_flow_cap_at_rpm_helper_matches_schedule(regs):
     assert _fuel_flow_cap_at_rpm(15000, fuel_regs) == pytest.approx(3000.0)
 
 
+def test_fuel_flow_at_zero_rpm_rejected(regs):
+    """Fail-closed: 0 RPM (or a bogus negative reading) derates the cap to
+    zero rather than falling through to the full-RPM cap."""
+    assert _fuel_flow_cap_at_rpm(0.0, regs["fuel"]) == pytest.approx(0.0)
+    assert _fuel_flow_cap_at_rpm(-100.0, regs["fuel"]) == pytest.approx(0.0)
+    trace = _legal_trace()
+    trace.rpm_trace = [0.0]
+    trace.fuel_flow_mj_h_trace = [2000.0]
+    with pytest.raises(IllegalLapError) as exc:
+        audit_lap(trace, regs)
+    assert "fuel flow" in str(exc.value)
+
+
 def test_x_mode_outside_legal_zone_rejected(regs):
     trace = _legal_trace()
     trace.x_mode_active_trace = [True]
