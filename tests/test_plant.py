@@ -157,3 +157,21 @@ def test_grid_convergence_at_decreasing_delta_s(regs):
     v_fine = run(0.5)
     # Should be in the same ballpark; large divergence flags an unstable step.
     assert abs(v_coarse - v_fine) / max(v_fine, 1.0) < 0.15
+
+
+def test_step_fuel_flow_respects_regs_cap_even_with_overpowered_ice(regs):
+    """The fuel-flow cap limits fuel power, not shaft power: an ICE rated
+    above cap * efficiency must be throttled so the reported fuel flow
+    never exceeds the regs cap the auditor checks."""
+    from dataclasses import replace
+    cfg = replace(VEHICLE, ice_power_kw=600.0)
+    state = PlantState(s=0.0, v=80.0, soc_mj=4.0, fuel_kg=100.0)
+    trace = step(
+        state, delta_s=2.0,
+        driver_brake_request_n=0.0,
+        pu_deploy_request_kw=0.0,
+        is_harvesting=False, x_mode_target=1.0,
+        drag_n=800.0, downforce_n=0.0, rolling_resistance_n=100.0,
+        tau_wing_s=0.25, cfg=cfg, regs=regs,
+    )
+    assert trace.fuel_flow_mj_h[0] <= regs["fuel"]["max_flow_mj_per_h"] + 1e-6

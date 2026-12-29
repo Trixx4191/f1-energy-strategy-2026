@@ -33,6 +33,7 @@ from src.config import VehicleConfig, VEHICLE
 
 ETA_DIS = 0.95     # discharge efficiency, S8.2
 ETA_CHG = 0.95     # charge efficiency, S8.2
+ETA_ICE = 0.50     # ICE thermal efficiency (fuel power -> shaft power), S6.2
 M_EFF_FACTOR = 1.04     # rotational inertia factor, S3.2 (Finding: previously entirely absent)
 V_TAPER_MS = 290.0 / 3.6      # S7.3
 V_MAX_OVERRIDE_MS = 337.0 / 3.6
@@ -178,7 +179,8 @@ def step(
     fuel_flow_cap_kw = regs["fuel"]["max_flow_mj_per_h"] / 3.6
     if rpm < regs["fuel"]["rpm_schedule"]["rpm_threshold"]:
         fuel_flow_cap_kw *= rpm / regs["fuel"]["rpm_schedule"]["rpm_threshold"]
-    p_ice_kw = min(ice_power_kw(rpm, cfg), fuel_flow_cap_kw)
+    # The cap limits FUEL power; shaft power is that times thermal efficiency.
+    p_ice_kw = min(ice_power_kw(rpm, cfg), fuel_flow_cap_kw * ETA_ICE)
 
     is_braking = driver_brake_request_n > 0
 
@@ -221,7 +223,7 @@ def step(
         state.budget.delta_soc_used_mj += -d_soc_mj  # net deploy, positive-accumulating (S8.1 "usable energy")
 
     state.soc_mj += d_soc_mj
-    fuel_flow_mj_h = p_ice_kw / max(0.50, 1e-6) * 3.6  # ~50% thermal efficiency, S6.2
+    fuel_flow_mj_h = p_ice_kw / ETA_ICE * 3.6
     mdot_fuel_kg_s = (fuel_flow_mj_h / 3.6) / regs["fuel"]["lhv_mj_per_kg"] / 1000.0
     state.fuel_kg = max(0.0, state.fuel_kg - mdot_fuel_kg_s * dt)
 
